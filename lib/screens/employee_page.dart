@@ -170,7 +170,7 @@ class _EmployeePageState extends State<EmployeePage> {
                             Text(employeeWhere(u), style: const TextStyle(fontSize: 13, color: Brand.muted)),
                           ]),
                         ),
-                        if (_canOpen(str(area['type']))) TextButton(onPressed: () => Get.to(() => NodePage(type: str(area['type']), id: str(area['id']))), child: Text('Open'.tr)),
+                        if (_canOpen(str(area['type']))) TextButton(onPressed: () => Get.to(() => NodePage(type: str(area['type']), id: str(area['id'])), preventDuplicates: false), child: Text('Open'.tr)),
                       ]),
                     ),
                   ],

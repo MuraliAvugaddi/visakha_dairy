@@ -74,10 +74,10 @@ class _NodePageState extends State<NodePage> {
       ));
     }
 
-    if (Api.role == 'superadmin' && widget.type != 'root') add('All units'.tr, () => Get.off(() => const NodePage(type: 'root')));
+    if (Api.role == 'superadmin' && widget.type != 'root') add('All units'.tr, () => Get.off(() => const NodePage(type: 'root'), preventDuplicates: false));
     for (final p in path) {
       final t = str(p['type']);
-      add(locName(p), canOpenNode(t) ? () => Get.off(() => NodePage(type: t, id: str(p['id']))) : null);
+      add(locName(p), canOpenNode(t) ? () => Get.off(() => NodePage(type: t, id: str(p['id'])), preventDuplicates: false) : null);
     }
     if (widget.type != 'root') add(locName(d), null, last: true);
     if (items.isEmpty) return const SizedBox.shrink();
@@ -195,10 +195,11 @@ class _NodePageState extends State<NodePage> {
                 ],
                 // ---- employees ----
                 if (type != 'root') ...[
-                  SectionTitle('Employees', trailing: can['addEmployee'] == true && empRole.isNotEmpty ? _addButton('Add employee', () async {
+                  // in a village the employees ARE the buyers: tap a buyer to see his farmers (active / inactive / dropout)
+                  SectionTitle(type == 'village' ? 'Buyers' : 'Employees', trailing: can['addEmployee'] == true && empRole.isNotEmpty ? _addButton('Add employee', () async {
                     if (await addEmployeeDialog(role: empRole, targetId: widget.id, areaName: locName(d))) reload();
                   }) : null),
-                  if (emps.isEmpty) const EmptyBox('No employees yet', icon: Icons.badge_outlined) else for (final u in emps) EmployeeTile(u, onBack: reload),
+                  if (emps.isEmpty) EmptyBox(type == 'village' ? 'No buyers yet' : 'No employees yet', icon: Icons.badge_outlined) else for (final u in emps) EmployeeTile(u, onBack: reload),
                 ] else if (emps.isNotEmpty) ...[
                   const SectionTitle('Employees'),
                   Text('Open a unit to see its employees and add new ones.'.tr, style: const TextStyle(color: Brand.muted)),
@@ -256,7 +257,7 @@ class _NodePageState extends State<NodePage> {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: open ? () async {
-          await Get.to(() => NodePage(type: kidType, id: str(k['id'])));
+          await Get.to(() => NodePage(type: kidType, id: str(k['id'])), preventDuplicates: false);
           reload();
         } : null,
         child: Panel(
@@ -295,7 +296,7 @@ class _NodePageState extends State<NodePage> {
               if (open)
                 FilledButton.icon(
                   onPressed: () async {
-                    await Get.to(() => NodePage(type: kidType, id: str(k['id'])));
+                    await Get.to(() => NodePage(type: kidType, id: str(k['id'])), preventDuplicates: false);
                     reload();
                   },
                   icon: const Icon(Icons.arrow_forward, size: 18),

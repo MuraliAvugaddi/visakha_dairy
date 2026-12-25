@@ -260,6 +260,7 @@ const Map<String, String> _te = {
   'My unit': 'నా యూనిట్',
   'Next': 'తర్వాత',
   'No employees yet': 'ఇంకా ఉద్యోగులు లేరు',
+  'No buyers yet': 'ఇంకా కొనుగోలుదారులు లేరు',
   'Open': 'తెరవండి',
   'Open a unit to see its employees and add new ones.': 'ఉద్యోగులను చూడటానికి, చేర్చడానికి యూనిట్‌ను తెరవండి.',
   'PD number example': 'పీడీ నంబర్ ఉదాహరణ',

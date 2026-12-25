@@ -80,8 +80,10 @@ Future<bool> nodeDialog({required String type, Map<String, dynamic>? item, Strin
                 if (n > 0) msg = '$n ${'farmer numbers were changed'.tr}';
               });
               if (ok) {
+                // close the dialog FIRST, then show the message. (Get.back() closes an open snackbar instead of
+                // the dialog, so the old order left the dialog open and the list never reloaded.)
+                if (context.mounted) Navigator.of(context).pop(true);
                 toast(msg.tr);
-                Get.back(result: true);
               }
             },
             child: Text('Save'.tr),
@@ -115,7 +117,7 @@ Future<bool> addEmployeeDialog({required String role, required String targetId, 
     final s = en.text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     if (s.isNotEmpty || en.text.isEmpty) username.text = s;
   });
-  final done = await Get.dialog<bool>(AlertDialog(
+  final done = await Get.dialog<bool>(Builder(builder: (context) => AlertDialog(
     title: Text('Add login'.tr),
     content: SizedBox(
       width: 420,
@@ -165,12 +167,15 @@ Future<bool> addEmployeeDialog({required String role, required String targetId, 
             if (role == 'bcc_head') 'bccId': targetId,
             if (role == 'buyer') 'villageId': targetId,
           };
-          if (await run(() async => Api.post(Endpoints.users, body), done: 'Login created')) Get.back(result: true);
+          if (await run(() async => Api.post(Endpoints.users, body))) {
+            if (context.mounted) Navigator.of(context).pop(true); // close first, then the message
+            toast('Login created'.tr);
+          }
         },
         child: Text('Save'.tr),
       ),
     ],
-  ));
+  )));
   return done == true;
 }
 
