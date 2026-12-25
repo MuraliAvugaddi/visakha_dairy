@@ -19,3 +19,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/logo.png
+  # Telugu letters: bundled so "తెలుగు" never shows as boxes, even before Google fonts load
+  fonts:
+    - family: NotoSansTelugu
+      fonts:
+        - asset: assets/fonts/NotoSansTelugu-Regular.ttf
+        - asset: assets/fonts/NotoSansTelugu-Bold.ttf
+          weight: 700

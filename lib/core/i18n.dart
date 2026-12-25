@@ -11,13 +11,16 @@ final RxString langCode = 'te'.obs;
 Future<Locale> loadLanguage() async {
   final p = await SharedPreferences.getInstance();
   langCode.value = (p.getString('lang') ?? 'te') == 'en' ? 'en' : 'te';
-  return langCode.value == 'en' ? const Locale('en', 'US') : const Locale('te', 'IN');
+  return langCode.value == 'en'
+      ? const Locale('en', 'US')
+      : const Locale('te', 'IN');
 }
 
 Future<void> setLanguage(String code) async {
   final p = await SharedPreferences.getInstance();
   await p.setString('lang', code);
-  Get.updateLocale(code == 'en' ? const Locale('en', 'US') : const Locale('te', 'IN'));
+  Get.updateLocale(
+      code == 'en' ? const Locale('en', 'US') : const Locale('te', 'IN'));
   langCode.value = code;
   // Make every screen that is open draw its words again in the new language (this is what was missing before).
   await Future<void>.delayed(const Duration(milliseconds: 40));
@@ -25,6 +28,7 @@ Future<void> setLanguage(String code) async {
     e.markNeedsBuild();
     e.visitChildren(mark);
   }
+
   WidgetsBinding.instance.rootElement?.visitChildren(mark);
 }
 
@@ -41,10 +45,12 @@ const Map<String, String> _te = {
   'Login': 'లాగిన్',
   'Logout': 'లాగ్ అవుట్',
   'Enter your username and password': 'యూజర్ నేమ్, పాస్‌వర్డ్ వ్రాయండి',
-  'Ask your supervisor if you forgot the password.': 'పాస్‌వర్డ్ మర్చిపోతే మీ సూపర్వైజర్‌ని అడగండి.',
+  'Ask your supervisor if you forgot the password.':
+      'పాస్‌వర్డ్ మర్చిపోతే మీ సూపర్వైజర్‌ని అడగండి.',
   'Change password': 'పాస్‌వర్డ్ మార్చండి',
   'Old password': 'పాత పాస్‌వర్డ్',
-  'New password (6 or more letters)': 'కొత్త పాస్‌వర్డ్ (6 లేదా ఎక్కువ అక్షరాలు)',
+  'New password (6 or more letters)':
+      'కొత్త పాస్‌వర్డ్ (6 లేదా ఎక్కువ అక్షరాలు)',
   'Password (6 or more letters)': 'పాస్‌వర్డ్ (6 లేదా ఎక్కువ అక్షరాలు)',
   'Password changed': 'పాస్‌వర్డ్ మారింది',
   'Save': 'సేవ్ చేయండి',
@@ -55,7 +61,8 @@ const Map<String, String> _te = {
   'All': 'అన్నీ',
   'Done': 'పూర్తయినవి',
   'Waiting': 'వేచి ఉన్నవి',
-  'First create it in Structure, then choose it here': 'ముందు “నిర్మాణం”లో దీన్ని సృష్టించి, తర్వాత ఇక్కడ ఎంచుకోండి',
+  'First create it in Structure, then choose it here':
+      'ముందు “నిర్మాణం”లో దీన్ని సృష్టించి, తర్వాత ఇక్కడ ఎంచుకోండి',
   'Required': 'తప్పనిసరి',
   'Try again': 'మళ్ళీ ప్రయత్నించండి',
   'Please wait...': 'దయచేసి వేచి ఉండండి...',
@@ -123,6 +130,9 @@ const Map<String, String> _te = {
   'Wife / Husband': 'భార్య / భర్త',
   'Children': 'పిల్లలు',
   'Child': 'బిడ్డ',
+  'Is he giving milk?': 'పాలు పోస్తున్నారా?',
+  'ID card': 'గుర్తింపు కార్డు',
+  'Relation': 'సంబంధం',
   'Child name': 'బిడ్డ పేరు',
   'Add child': 'బిడ్డను చేర్చండి',
   'Family photo': 'కుటుంబ ఫోటో',
@@ -150,16 +160,20 @@ const Map<String, String> _te = {
   'Reason': 'కారణం',
   'Give milk: Active': 'పాలు పోస్తున్నారు: యాక్టివ్',
   'Not giving milk: Inactive': 'పాలు పోయడం లేదు: ఇన్‌యాక్టివ్',
-  'Mark this farmer ACTIVE (he is giving milk)?': 'ఈ రైతును యాక్టివ్ చేయాలా? (పాలు పోస్తున్నారు)',
-  'Mark this farmer INACTIVE (he is not giving milk now)?': 'ఈ రైతును ఇన్‌యాక్టివ్ చేయాలా? (ఇప్పుడు పాలు పోయడం లేదు)',
+  'Mark this farmer ACTIVE (he is giving milk)?':
+      'ఈ రైతును యాక్టివ్ చేయాలా? (పాలు పోస్తున్నారు)',
+  'Mark this farmer INACTIVE (he is not giving milk now)?':
+      'ఈ రైతును ఇన్‌యాక్టివ్ చేయాలా? (ఇప్పుడు పాలు పోయడం లేదు)',
   'Make this farmer active again?': 'ఈ రైతును మళ్ళీ యాక్టివ్ చేయాలా?',
   'Why is he stopping?': 'ఎందుకు ఆపేస్తున్నారు?',
   'Write the reason': 'కారణం వ్రాయండి',
   'Send to BCC head': 'బీసీసీ హెడ్‌కు పంపండి',
   'Request sent to the BCC head': 'అభ్యర్థన బీసీసీ హెడ్‌కు వెళ్ళింది',
   'Move to which buyer?': 'ఏ కొనుగోలుదారుకు మార్చాలి?',
-  'There is no other buyer in this village': 'ఈ గ్రామంలో వేరే కొనుగోలుదారు లేరు',
-  'A request is waiting for the BCC head. You can change things after he decides.': 'బీసీసీ హెడ్ నిర్ణయం కోసం అభ్యర్థన వేచి ఉంది. ఆయన నిర్ణయించిన తర్వాత మార్చవచ్చు.',
+  'There is no other buyer in this village':
+      'ఈ గ్రామంలో వేరే కొనుగోలుదారు లేరు',
+  'A request is waiting for the BCC head. You can change things after he decides.':
+      'బీసీసీ హెడ్ నిర్ణయం కోసం అభ్యర్థన వేచి ఉంది. ఆయన నిర్ణయించిన తర్వాత మార్చవచ్చు.',
   'Dropout request waiting': 'మానేసే అభ్యర్థన వేచి ఉంది',
   'Transfer request waiting': 'మార్పు అభ్యర్థన వేచి ఉంది',
   'Low milk price': 'పాల ధర తక్కువ',
@@ -197,8 +211,10 @@ const Map<String, String> _te = {
   'Code (numbers only)': 'కోడ్ (అంకెలు మాత్రమే)',
   'Nothing added yet': 'ఇంకా ఏమీ చేర్చలేదు',
   'Change the code?': 'కోడ్ మార్చాలా?',
-  'All farmer PD numbers below this will change to the new code. Cards that were already printed will show the old number. Continue?': 'దీని కింద ఉన్న రైతుల PD నంబర్లన్నీ కొత్త కోడ్‌తో మారతాయి. ఇప్పటికే ప్రింట్ చేసిన కార్డులపై పాత నంబర్ ఉంటుంది. కొనసాగించాలా?',
-  "Every unit, BCC and village has a code. A farmer's PD number is made from them:  PD + unit code + BCC code + village code + farmer number.": 'ప్రతి యూనిట్, బీసీసీ, గ్రామానికి ఒక కోడ్ ఉంటుంది. రైతు PD నంబర్ ఇలా తయారవుతుంది: PD + యూనిట్ కోడ్ + బీసీసీ కోడ్ + గ్రామం కోడ్ + రైతు నంబర్.',
+  'All farmer PD numbers below this will change to the new code. Cards that were already printed will show the old number. Continue?':
+      'దీని కింద ఉన్న రైతుల PD నంబర్లన్నీ కొత్త కోడ్‌తో మారతాయి. ఇప్పటికే ప్రింట్ చేసిన కార్డులపై పాత నంబర్ ఉంటుంది. కొనసాగించాలా?',
+  "Every unit, BCC and village has a code. A farmer's PD number is made from them:  PD + unit code + BCC code + village code + farmer number.":
+      'ప్రతి యూనిట్, బీసీసీ, గ్రామానికి ఒక కోడ్ ఉంటుంది. రైతు PD నంబర్ ఇలా తయారవుతుంది: PD + యూనిట్ కోడ్ + బీసీసీ కోడ్ + గ్రామం కోడ్ + రైతు నంబర్.',
   'farmer numbers were changed': 'రైతుల నంబర్లు మారాయి',
   // --- team ---
   'Add login': 'లాగిన్ చేర్చండి',
@@ -206,31 +222,45 @@ const Map<String, String> _te = {
   'Login created': 'లాగిన్ తయారైంది',
   'Set new password': 'కొత్త పాస్‌వర్డ్ పెట్టండి',
   'Stop this login': 'ఈ లాగిన్ ఆపండి',
+  'Login active': 'లాగిన్ పనిచేస్తోంది',
+  'Login stopped': 'లాగిన్ ఆపివేయబడింది',
+  'Stop': 'ఆపండి',
+  'This person will not be able to log in until you start it again. Continue?':
+      'మీరు మళ్లీ ప్రారంభించే వరకు ఈ వ్యక్తి లాగిన్ కాలేరు. కొనసాగించాలా?',
   'Start this login': 'ఈ లాగిన్ మళ్ళీ మొదలుపెట్టండి',
   'Stopped': 'ఆపేశారు',
   'Hand over all farmers': 'రైతులందరినీ అప్పగించండి',
   'Give all farmers to:': 'రైతులందరినీ ఎవరికి ఇవ్వాలి?',
-  'All farmers of this buyer will move to the buyer you chose. Continue?': 'ఈ కొనుగోలుదారు రైతులందరూ మీరు ఎంచుకున్న కొనుగోలుదారుకు మారతారు. కొనసాగించాలా?',
+  'All farmers of this buyer will move to the buyer you chose. Continue?':
+      'ఈ కొనుగోలుదారు రైతులందరూ మీరు ఎంచుకున్న కొనుగోలుదారుకు మారతారు. కొనసాగించాలా?',
   'farmers moved': 'రైతులు మారారు',
   'small letters and numbers': 'చిన్న అక్షరాలు, అంకెలు',
   // --- server / network messages ---
   'Please login again': 'దయచేసి మళ్ళీ లాగిన్ అవండి',
   'Wrong username or password': 'యూజర్ నేమ్ లేదా పాస్‌వర్డ్ తప్పు',
-  'Too many wrong tries. Please wait 15 minutes.': 'చాలాసార్లు తప్పు వ్రాశారు. 15 నిమిషాలు ఆగండి.',
+  'Too many wrong tries. Please wait 15 minutes.':
+      'చాలాసార్లు తప్పు వ్రాశారు. 15 నిమిషాలు ఆగండి.',
   'You are not allowed to do this': 'మీకు దీనికి అనుమతి లేదు',
   'Farmer not found': 'రైతు కనబడలేదు',
-  'Cannot reach the server. Check the internet and try again.': 'సర్వర్ అందడం లేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
-  'Cannot reach the server. Wait a minute (it may be waking up) and try again.': 'సర్వర్ అందడం లేదు. ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి.',
+  'Cannot reach the server. Check the internet and try again.':
+      'సర్వర్ అందడం లేదు. ఇంటర్నెట్ చూసి మళ్ళీ ప్రయత్నించండి.',
+  'Cannot reach the server. Wait a minute (it may be waking up) and try again.':
+      'సర్వర్ అందడం లేదు. ఒక నిమిషం ఆగి మళ్ళీ ప్రయత్నించండి.',
   'Could not load. Please try again.': 'లోడ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.',
-  'Something went wrong. Please try again.': 'ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.',
+  'Something went wrong. Please try again.':
+      'ఏదో తప్పు జరిగింది. మళ్ళీ ప్రయత్నించండి.',
   'This username is already taken': 'ఈ యూజర్ నేమ్ ఇప్పటికే ఉంది',
   'Old password is wrong': 'పాత పాస్‌వర్డ్ తప్పు',
-  'Password must be at least 6 characters': 'పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి',
-  'New password must be at least 6 characters': 'కొత్త పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి',
-  'A request for this farmer is already waiting': 'ఈ రైతుకు అభ్యర్థన ఇప్పటికే వేచి ఉంది',
+  'Password must be at least 6 characters':
+      'పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి',
+  'New password must be at least 6 characters':
+      'కొత్త పాస్‌వర్డ్ కనీసం 6 అక్షరాలు ఉండాలి',
+  'A request for this farmer is already waiting':
+      'ఈ రైతుకు అభ్యర్థన ఇప్పటికే వేచి ఉంది',
   'Please write the reason': 'కారణం వ్రాయండి',
   'Choose a reason': 'కారణం ఎంచుకోండి',
-  'Choose another buyer of the same village': 'ఇదే గ్రామంలోని మరో కొనుగోలుదారును ఎంచుకోండి',
+  'Choose another buyer of the same village':
+      'ఇదే గ్రామంలోని మరో కొనుగోలుదారును ఎంచుకోండి',
   'This request was already decided': 'ఈ అభ్యర్థనపై ఇప్పటికే నిర్ణయం అయింది',
   'Farmer name is required': 'రైతు పేరు తప్పనిసరి',
   'Name is required': 'పేరు తప్పనిసరి',
@@ -238,16 +268,68 @@ const Map<String, String> _te = {
   'Aadhaar number must be 12 digits': 'ఆధార్ నంబర్ 12 అంకెలు ఉండాలి',
   'Mobile number must be 10 digits': 'మొబైల్ నంబర్ 10 అంకెలు ఉండాలి',
   'This unit code is already used': 'ఈ యూనిట్ కోడ్ ఇప్పటికే వాడారు',
-  'This BCC code is already used in this unit': 'ఈ బీసీసీ కోడ్ ఈ యూనిట్‌లో ఇప్పటికే వాడారు',
-  'This village code is already used in this BCC': 'ఈ గ్రామం కోడ్ ఈ బీసీసీలో ఇప్పటికే వాడారు',
+  'This BCC code is already used in this unit':
+      'ఈ బీసీసీ కోడ్ ఈ యూనిట్‌లో ఇప్పటికే వాడారు',
+  'This village code is already used in this BCC':
+      'ఈ గ్రామం కోడ్ ఈ బీసీసీలో ఇప్పటికే వాడారు',
   'This value is already used': 'ఈ విలువ ఇప్పటికే వాడారు',
-  'A village can have at most 3 buyers': 'ఒక గ్రామంలో గరిష్టంగా 3 కొనుగోలుదారులు ఉండవచ్చు',
-  'This buyer still has farmers. Move them to another buyer first (Hand over).': 'ఈ కొనుగోలుదారుకు ఇంకా రైతులు ఉన్నారు. ముందు వారిని వేరే కొనుగోలుదారుకు అప్పగించండి.',
-  'Server is busy. Please press Save again.': 'సర్వర్ బిజీగా ఉంది. మళ్ళీ సేవ్ నొక్కండి.',
-  'Only the buyer who owns this farmer can do this': 'ఈ రైతు కొనుగోలుదారు మాత్రమే దీన్ని చేయగలరు',
-  'Only a village buyer can add farmers': 'గ్రామ కొనుగోలుదారు మాత్రమే రైతులను చేర్చగలరు',
-  'This farmer is a dropout. Ask the BCC head to bring him back first.': 'ఈ రైతు మానేశారు. ముందు బీసీసీ హెడ్‌ను తిరిగి చేర్చమని అడగండి.',
+  'A village can have at most 3 buyers':
+      'ఒక గ్రామంలో గరిష్టంగా 3 కొనుగోలుదారులు ఉండవచ్చు',
+  'This buyer still has farmers. Move them to another buyer first (Hand over).':
+      'ఈ కొనుగోలుదారుకు ఇంకా రైతులు ఉన్నారు. ముందు వారిని వేరే కొనుగోలుదారుకు అప్పగించండి.',
+  'Server is busy. Please press Save again.':
+      'సర్వర్ బిజీగా ఉంది. మళ్ళీ సేవ్ నొక్కండి.',
+  'Only the buyer who owns this farmer can do this':
+      'ఈ రైతు కొనుగోలుదారు మాత్రమే దీన్ని చేయగలరు',
+  'Only a village buyer can add farmers':
+      'గ్రామ కొనుగోలుదారు మాత్రమే రైతులను చేర్చగలరు',
+  'This farmer is a dropout. Ask the BCC head to bring him back first.':
+      'ఈ రైతు మానేశారు. ముందు బీసీసీ హెడ్‌ను తిరిగి చేర్చమని అడగండి.',
   'Add employee': 'ఉద్యోగిని చేర్చండి',
+  'Add buyer': 'కొనుగోలుదారుని చేర్చండి',
+  'Search name, username or mobile': 'పేరు, యూజర్‌నేమ్ లేదా మొబైల్ వెతకండి',
+  'Unit heads': 'యూనిట్ హెడ్‌లు',
+  'BCC heads': 'బీసీసీ హెడ్‌లు',
+  'Village buyers': 'గ్రామ కొనుగోలుదారులు',
+  'Step 1 of 2': 'దశ 1 / 2',
+  'Who is this person?': 'ఈ వ్యక్తి ఎవరు?',
+  'Where does he work?': 'ఎక్కడ పని చేస్తారు?',
+  'Looks after one unit: all its BCCs, villages and farmers':
+      'ఒక యూనిట్‌ను చూసుకుంటారు: దాని బీసీసీలు, గ్రామాలు, రైతులు అందరినీ',
+  'Looks after one BCC: approves transfers and dropouts':
+      'ఒక బీసీసీని చూసుకుంటారు: బదిలీలు, మానివేతలను ఆమోదిస్తారు',
+  'Works in one village: adds farmers and marks milk':
+      'ఒక గ్రామంలో పని చేస్తారు: రైతులను చేర్చి, పాలు పోస్తున్నారో గుర్తిస్తారు',
+  'Dropout and transfer requests from the village buyers.':
+      'గ్రామ కొనుగోలుదారుల నుండి వచ్చిన మానివేత, బదిలీ అభ్యర్థనలు.',
+  'Your dropout and transfer requests to the BCC head.':
+      'బీసీసీ హెడ్‌కు మీరు పంపిన మానివేత, బదిలీ అభ్యర్థనలు.',
+  'Approved and rejected requests will be listed here.':
+      'ఆమోదించిన, తిరస్కరించిన అభ్యర్థనలు ఇక్కడ కనిపిస్తాయి.',
+  'When a buyer asks to stop a farmer or move him to another buyer, it shows here.':
+      'కొనుగోలుదారు ఒక రైతును ఆపమని లేదా వేరే కొనుగోలుదారుకు మార్చమని అడిగితే, అది ఇక్కడ కనిపిస్తుంది.',
+  'Clear': 'తీసివేయండి',
+  'TOTAL': 'మొత్తం',
+  'Month by month': 'నెల వారీగా',
+  'Sukhibhava Card': 'సుఖీభవ కార్డు',
+  'Every milk farmer gets a Sukhibhava card with his family photo and PD number.':
+      'ప్రతి పాల రైతుకు కుటుంబ ఫోటో, పీడీ నంబర్‌తో సుఖీభవ కార్డు.',
+  'Use the username and password your supervisor gave you.':
+      'మీ సూపర్‌వైజర్ ఇచ్చిన యూజర్‌నేమ్, పాస్‌వర్డ్ వాడండి.',
+  'Show password': 'పాస్‌వర్డ్ చూపించు',
+  'Hide password': 'పాస్‌వర్డ్ దాచు',
+  'Fit the photo in the card': 'ఫోటోను కార్డులో సరిపెట్టండి',
+  'Move and zoom the photo so the whole family and the slate are inside the frame. Only what is inside the frame is printed on the card.':
+      'కుటుంబం మొత్తం, పలక ఫ్రేమ్ లోపల ఉండేలా ఫోటోను జరిపి, పెద్దది చేయండి. ఫ్రేమ్ లోపల ఉన్నది మాత్రమే కార్డుపై ముద్రించబడుతుంది.',
+  'Rotate': 'తిప్పండి',
+  'Use photo': 'ఈ ఫోటో వాడండి',
+  'Could not cut the photo. Please try again.':
+      'ఫోటోను కత్తిరించలేకపోయాం. మళ్లీ ప్రయత్నించండి.',
+  'After the photo, you can move and zoom it to fit the card.':
+      'ఫోటో తీసిన తర్వాత, కార్డుకు సరిపోయేలా జరిపి పెద్దది చేయవచ్చు.',
+  'Take again': 'మళ్లీ తీయండి',
+  'Choose another': 'వేరేది ఎంచుకోండి',
+  'Nothing found': 'ఏమీ దొరకలేదు',
   'BCCs': 'బీసీసీలు',
   'BCCs (sub units)': 'బీసీసీలు (ఉప యూనిట్లు)',
   'Buyers': 'కొనుగోలుదారులు',
@@ -262,21 +344,26 @@ const Map<String, String> _te = {
   'No employees yet': 'ఇంకా ఉద్యోగులు లేరు',
   'No buyers yet': 'ఇంకా కొనుగోలుదారులు లేరు',
   'Open': 'తెరవండి',
-  'Open a unit to see its employees and add new ones.': 'ఉద్యోగులను చూడటానికి, చేర్చడానికి యూనిట్‌ను తెరవండి.',
+  'Open a unit to see its employees and add new ones.':
+      'ఉద్యోగులను చూడటానికి, చేర్చడానికి యూనిట్‌ను తెరవండి.',
   'PD number example': 'పీడీ నంబర్ ఉదాహరణ',
   'Reports': 'నివేదికలు',
   'Search name or username': 'పేరు లేదా యూజర్‌నేమ్ వెతకండి',
   'Service ID Card': 'సర్వీస్ ఐడీ కార్డ్',
-  'Telugu spelling (made automatically, you can change it)': 'తెలుగు స్పెల్లింగ్ (ఆటోమేటిక్‌గా వస్తుంది, మార్చుకోవచ్చు)',
+  'Telugu spelling (made automatically, you can change it)':
+      'తెలుగు స్పెల్లింగ్ (ఆటోమేటిక్‌గా వస్తుంది, మార్చుకోవచ్చు)',
   'Type in English or Telugu': 'ఇంగ్లీష్ లేదా తెలుగులో టైప్ చేయండి',
   'Units': 'యూనిట్లు',
   'Villages': 'గ్రామాలు',
   'Visakha Dairy': 'విశాఖ డెయిరీ',
   'Works at': 'పనిచేసే చోటు',
-  'Write on a slate and hold it in the photo': 'స్లేట్ మీద రాసి ఫోటోలో పట్టుకోమనండి',
+  'Write on a slate and hold it in the photo':
+      'స్లేట్ మీద రాసి ఫోటోలో పట్టుకోమనండి',
   'Do you want to log out?': 'మీరు లాగ్ అవుట్ అవ్వాలనుకుంటున్నారా?',
-  'Nothing here yet. Tap the green button to add.': 'ఇక్కడ ఇంకా ఏమీ లేదు. చేర్చడానికి ఆకుపచ్చ బటన్ నొక్కండి.',
-  'All PD numbers below this will change': 'దీని కింద ఉన్న అన్ని పీడీ నంబర్లు మారతాయి',
+  'Nothing here yet. Tap the green button to add.':
+      'ఇక్కడ ఇంకా ఏమీ లేదు. చేర్చడానికి ఆకుపచ్చ బటన్ నొక్కండి.',
+  'All PD numbers below this will change':
+      'దీని కింద ఉన్న అన్ని పీడీ నంబర్లు మారతాయి',
   'S.No': 'క్ర.సం.',
   'All farmers list': 'రైతుల జాబితా',
   'Search by name or code': 'పేరు లేదా కోడ్‌తో వెతకండి',

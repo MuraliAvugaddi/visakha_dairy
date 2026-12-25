@@ -10,6 +10,7 @@ import '../core/util.dart';
 import '../core/widgets.dart';
 import 'farmer_detail.dart';
 import 'farmer_form.dart';
+import 'photo_crop.dart' show cardPhotoRatio;
 
 class FarmersController extends GetxController {
   /// fixed filters, for example {'villageId': '...'} or {'buyerId': '...'}
@@ -102,6 +103,25 @@ Widget _searchAndChips(FarmersController c) => Column(children: [
       ),
     ]);
 
+/// The farmers as small ID cards: 3 in a row on a computer, 2 on a tablet, 1 on a phone. Then "Show more" / "2 farmers".
+Widget _cardGrid(FarmersController c) {
+  final items = c.items.toList(); // read here (inside Obx) so the grid redraws when the list changes
+  return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      LayoutBuilder(builder: (context, box) {
+        const gap = 12.0;
+        final cols = box.maxWidth >= 840 ? 3 : (box.maxWidth >= 520 ? 2 : 1);
+        final w = (box.maxWidth - gap * (cols - 1)) / cols;
+        return Wrap(spacing: gap, runSpacing: gap, children: [
+          for (final f in items) SizedBox(width: w, child: FarmerIdCard(f, onBack: () => c.fetch(reset: true))),
+        ]);
+      }),
+      const SizedBox(height: 4),
+      if (c.loading.value) const Loading(),
+      if (!c.loading.value && c.hasMore) Padding(padding: const EdgeInsets.all(8), child: OutlinedButton(onPressed: () => c.fetch(), child: Text('Show more'.tr))),
+      if (!c.hasMore) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text('${c.total.value} ${'farmers'.tr}', style: const TextStyle(color: Brand.muted)))),
+    ]);
+}
+
 class FarmersPage extends StatefulWidget {
   final Map<String, String> base;
   const FarmersPage({super.key, this.base = const {}});
@@ -128,46 +148,41 @@ class _FarmersPageState extends State<FarmersPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      floatingActionButton: Api.isBuyer
-          ? FloatingActionButton.extended(
-              backgroundColor: Brand.green,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: Text('Add new farmer'.tr, style: const TextStyle(fontWeight: FontWeight.w700)),
-              onPressed: () async {
-                await Get.to(() => const FarmerFormPage());
-                c.fetch(reset: true);
-              },
-            )
-          : null,
-      body: PageBody(
-        child: Column(children: [
-          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 0), child: _searchAndChips(c)),
-          Expanded(
-            child: Obx(() {
+    return RefreshIndicator(
+      onRefresh: () => c.fetch(reset: true),
+      child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 40), children: [
+        PageBody(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // ---- title + count, and (for a buyer) the add button at the top ----
+            Row(children: [
+              Expanded(
+                child: Obx(() => Text.rich(TextSpan(children: [
+                      TextSpan(text: 'Farmers'.tr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Brand.ink)),
+                      TextSpan(text: '   ${c.total.value}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Brand.muted)),
+                    ]))),
+              ),
+              if (Api.isBuyer)
+                FilledButton.icon(
+                  onPressed: () async {
+                    await Get.to(() => const FarmerFormPage());
+                    c.fetch(reset: true);
+                  },
+                  icon: const Icon(Icons.person_add_alt_1, size: 19),
+                  label: Text('Add new farmer'.tr),
+                  style: FilledButton.styleFrom(backgroundColor: Brand.green, minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                ),
+            ]),
+            const SizedBox(height: 12),
+            _searchAndChips(c),
+            const SizedBox(height: 4),
+            Obx(() {
               if (c.error.value != null && c.items.isEmpty) return ErrorBox(c.error.value!, () => c.fetch(reset: true));
               if (c.items.isEmpty) return c.loading.value ? const Loading() : const EmptyBox('No farmers found', icon: Icons.groups_outlined);
-              return RefreshIndicator(
-                onRefresh: () => c.fetch(reset: true),
-                child: ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
-                  itemCount: c.items.length + 1,
-                  itemBuilder: (context, i) {
-                    if (i == c.items.length) {
-                      if (c.loading.value) return const Loading();
-                      if (c.hasMore) return Padding(padding: const EdgeInsets.all(8), child: OutlinedButton(onPressed: () => c.fetch(), child: Text('Show more'.tr)));
-                      return Padding(padding: const EdgeInsets.all(12), child: Center(child: Text('${c.total.value} ${'farmers'.tr}', style: const TextStyle(color: Brand.muted))));
-                    }
-                    return FarmerTile(c.items[i], onBack: () => c.fetch(reset: true));
-                  },
-                ),
-              );
+              return _cardGrid(c);
             }),
-          ),
-        ]),
-      ),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -204,12 +219,7 @@ class _FarmersBlockState extends State<FarmersBlock> {
       Obx(() {
         if (c.error.value != null && c.items.isEmpty) return ErrorBox(c.error.value!, () => c.fetch(reset: true));
         if (c.items.isEmpty) return c.loading.value ? const Loading() : const EmptyBox('No farmers found', icon: Icons.groups_outlined);
-        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          for (final f in c.items) FarmerTile(f, onBack: () => c.fetch(reset: true)),
-          if (c.loading.value) const Loading(),
-          if (!c.loading.value && c.hasMore) Padding(padding: const EdgeInsets.all(8), child: OutlinedButton(onPressed: () => c.fetch(), child: Text('Show more'.tr))),
-          if (!c.hasMore) Padding(padding: const EdgeInsets.all(12), child: Center(child: Text('${c.total.value} ${'farmers'.tr}', style: const TextStyle(color: Brand.muted)))),
-        ]);
+        return _cardGrid(c);
       }),
     ]);
   }
@@ -247,6 +257,70 @@ class FarmerTile extends StatelessWidget {
               Pill(statusText(st), statusColor(st)),
               if (waiting) const Padding(padding: EdgeInsets.only(top: 4), child: Pill('Waiting', Brand.amber)),
             ]),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// One farmer as a small ID card (like the printed card): green frame, logo, photo, name, PD number, village, status.
+class FarmerIdCard extends StatelessWidget {
+  final Map<String, dynamic> f;
+  final VoidCallback? onBack;
+  const FarmerIdCard(this.f, {super.key, this.onBack});
+  @override
+  Widget build(BuildContext context) {
+    final st = str(f['status']);
+    final waiting = str(f['pending']) != 'none';
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Brand.green, width: 2)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          await Get.to(() => FarmerDetailPage(str(f['id'])));
+          onBack?.call();
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            // card top: logo + title, thin blue line under it
+            Row(children: [
+              ClipOval(child: Image.asset('assets/logo.png', width: 24, height: 24)),
+              const SizedBox(width: 6),
+              Expanded(child: Text('Service ID Card'.tr, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Brand.blue), overflow: TextOverflow.ellipsis)),
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: statusColor(st), shape: BoxShape.circle)),
+              const SizedBox(width: 4),
+              Text(statusText(st).tr, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: statusColor(st))),
+            ]),
+            const Divider(color: Color(0xFF9CC3E6), thickness: 1.5, height: 14),
+            // the family photo
+            LayoutBuilder(builder: (context, box) => NetPhoto(str(f['photoId']), width: box.maxWidth, height: box.maxWidth / cardPhotoRatio, radius: 8)),
+            const SizedBox(height: 8),
+            Text(locName(f), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Brand.ink), overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Text(str(f['pdNumber']), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Brand.blue, letterSpacing: 0.4)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: '${'Village'.tr}: ', style: const TextStyle(color: Brand.green, fontWeight: FontWeight.w700)),
+                    TextSpan(text: locName(f['village']), style: const TextStyle(color: Brand.blue, fontWeight: FontWeight.w700)),
+                  ]),
+                  style: const TextStyle(fontSize: 13),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ]),
+            if (Api.isBoss || waiting) ...[
+              const SizedBox(height: 4),
+              Row(children: [
+                if (Api.isBoss) Expanded(child: Text('${'Buyer'.tr}: ${locName(f['buyer'])}', style: const TextStyle(fontSize: 12.5, color: Brand.muted), overflow: TextOverflow.ellipsis)) else const Spacer(),
+                if (waiting) Text('Waiting'.tr, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Brand.amber)),
+              ]),
+            ],
           ]),
         ),
       ),

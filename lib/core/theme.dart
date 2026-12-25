@@ -23,7 +23,9 @@ ThemeData buildTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: Brand.bg,
-    textTheme: ThemeData.light().textTheme.apply(bodyColor: Brand.ink, displayColor: Brand.ink),
+    // Telugu falls back to the bundled Noto Sans Telugu font (English stays in the normal font)
+    fontFamilyFallback: const ['NotoSansTelugu'],
+    textTheme: ThemeData.light().textTheme.apply(bodyColor: Brand.ink, displayColor: Brand.ink, fontFamilyFallback: const ['NotoSansTelugu']),
     appBarTheme: const AppBarTheme(backgroundColor: Colors.white, foregroundColor: Brand.ink, elevation: 0, scrolledUnderElevation: 1, surfaceTintColor: Colors.white),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

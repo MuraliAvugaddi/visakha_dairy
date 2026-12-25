@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
 import 'farmer_detail.dart';
+import 'photo_crop.dart';
 
 class _Kid {
   final name = TextEditingController();
@@ -68,16 +69,20 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
 
   Future<void> _pick(ImageSource source) async {
     try {
-      final x = await ImagePicker().pickImage(source: source, maxWidth: 1280, imageQuality: 70);
+      // a little bigger than before, so there is room to zoom in on the crop screen
+      final x = await ImagePicker().pickImage(source: source, maxWidth: 2000, imageQuality: 90);
       if (x == null) return;
-      final b = await x.readAsBytes();
+      final picked = await x.readAsBytes();
+      // fit the family + slate inside the card frame (null = the buyer pressed Cancel: keep the old photo)
+      final b = await cropFamilyPhoto(picked);
+      if (b == null) return;
       if (b.length > 1900000) {
         toast('Photo is too big. Please take it again.'.tr, error: true);
         return;
       }
       setState(() {
         photo = b;
-        mime = (b.length > 3 && b[0] == 0x89 && b[1] == 0x50) ? 'image/png' : 'image/jpeg';
+        mime = 'image/jpeg'; // the crop screen always gives a JPEG
       });
     } catch (_) {
       toast('Could not open the camera or gallery'.tr, error: true);
@@ -230,19 +235,27 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
               SectionTitle('Family photo'),
               Panel(
                 child: Column(children: [
+                  // same shape as the photo on the printed card
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      height: 200,
-                      width: double.infinity,
-                      child: photo != null ? Image.memory(photo!, fit: BoxFit.cover) : (photoId.isNotEmpty ? Center(child: NetPhoto(photoId, width: 300, height: 200)) : Container(color: Brand.blue.withAlpha(14), child: const Icon(Icons.family_restroom, size: 64, color: Brand.grey))),
+                    child: AspectRatio(
+                      aspectRatio: cardPhotoRatio,
+                      child: LayoutBuilder(
+                        builder: (context, box) => photo != null
+                            ? Image.memory(photo!, fit: BoxFit.cover)
+                            : (photoId.isNotEmpty
+                                ? NetPhoto(photoId, width: box.maxWidth, height: box.maxHeight, radius: 0)
+                                : Container(color: Brand.blue.withAlpha(14), child: const Icon(Icons.family_restroom, size: 56, color: Brand.grey))),
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Text('After the photo, you can move and zoom it to fit the card.'.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
                   const SizedBox(height: 12),
                   Row(children: [
-                    Expanded(child: BigButton('Take photo', Icons.photo_camera, () => _pick(ImageSource.camera), outlined: true)),
+                    Expanded(child: BigButton(photo != null || photoId.isNotEmpty ? 'Take again' : 'Take photo', Icons.photo_camera, () => _pick(ImageSource.camera), outlined: true)),
                     const SizedBox(width: 10),
-                    Expanded(child: BigButton('Choose photo', Icons.photo_library, () => _pick(ImageSource.gallery), outlined: true)),
+                    Expanded(child: BigButton(photo != null || photoId.isNotEmpty ? 'Choose another' : 'Choose photo', Icons.photo_library, () => _pick(ImageSource.gallery), outlined: true)),
                   ]),
                 ]),
               ),

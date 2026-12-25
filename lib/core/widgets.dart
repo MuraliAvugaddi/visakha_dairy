@@ -257,7 +257,7 @@ class LangToggle extends StatelessWidget {
                 color: on ? (light ? Colors.white : Brand.blue) : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: light ? Colors.white.withAlpha(on ? 255 : 140) : Brand.blue.withAlpha(on ? 255 : 90))),
-            child: Text(text, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: on ? (light ? Brand.blue : Colors.white) : (light ? Colors.white : Brand.blue))),
+            child: Text(text, style: TextStyle(fontFamilyFallback: const ['NotoSansTelugu'], fontWeight: FontWeight.w700, fontSize: 14, color: on ? (light ? Brand.blue : Colors.white) : (light ? Colors.white : Brand.blue))),
           ),
         );
     return Obx(() {

@@ -10,9 +10,11 @@ import '../core/theme.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
 import '../core/charts.dart';
+import 'employee_page.dart' show PlainBox;
 import 'farmer_form.dart';
 import 'farmer_list_page.dart';
 import 'farmers_page.dart';
+import 'shell.dart' show ShellController;
 
 class DashController extends DataController<Map<String, dynamic>> {
   final unitId = ''.obs, bccId = ''.obs, villageId = ''.obs;
@@ -84,33 +86,9 @@ void _list(DashController c, String status) {
   Get.to(() => FarmerListPage(title: status.isEmpty ? 'All farmers'.tr : statusText(status).tr, base: c.filters, status: status));
 }
 
-class _StatusPanel extends StatelessWidget {
-  final Map<String, dynamic> t;
-  const _StatusPanel(this.t);
-  @override
-  Widget build(BuildContext context) {
-    final total = intOf(t['total']), a = intOf(t['active']), i = intOf(t['inactive']), d = intOf(t['dropout']);
-    String pct(int n) => total == 0 ? '0%' : '${(n * 100 / total).round()}%';
-    Widget line(Color col, String label, int n) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(children: [
-            Container(width: 12, height: 12, decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(4))),
-            const SizedBox(width: 10),
-            Expanded(child: Text(label.tr, style: const TextStyle(fontSize: 15))),
-            Text('$n', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            SizedBox(width: 48, child: Text(pct(n), textAlign: TextAlign.right, style: const TextStyle(fontSize: 14, color: Brand.muted))),
-          ]),
-        );
-    return Panel(
-      child: LayoutBuilder(builder: (context, box) {
-        final donut = DonutChart(values: [a.toDouble(), i.toDouble(), d.toDouble()], colors: const [Brand.green, Brand.amber, Brand.red], centerText: '$total', centerLabel: 'farmers'.tr);
-        final legend = Column(children: [line(Brand.green, 'Active', a), line(Brand.amber, 'Inactive', i), line(Brand.red, 'Dropout', d)]);
-        if (box.maxWidth < 520) return Column(children: [donut, const SizedBox(height: 12), legend]);
-        return Row(children: [donut, const SizedBox(width: 28), Expanded(child: legend)]);
-      }),
-    );
-  }
-}
+// ---------------------------------------------------------------------------------------------
+// The report page. Plain look, like the Units / Employees screens: one box per thing, thin lines.
+// ---------------------------------------------------------------------------------------------
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
@@ -124,44 +102,23 @@ class DashboardPage extends StatelessWidget {
         final level = str(d['level']);
         final rows = asList(d['breakdown']);
         final yr = asMap(d['year']);
+        final pending = intOf(d['pendingRequests']);
         return RefreshIndicator(
           onRefresh: reload,
-          child: ListView(padding: const EdgeInsets.all(16), children: [
+          child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 40), children: [
             PageBody(
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (Api.isBuyer) _BuyerActions(),
-                if (Api.isBoss) _Filters(c),
-                const SizedBox(height: 12),
-                TileGrid([
-                  StatTile(intOf(t['total']), 'All farmers', Brand.blue, Icons.groups, onTap: Api.isBoss ? () => _list(c, '') : null),
-                  StatTile(intOf(t['active']), 'Active (giving milk)', Brand.green, Icons.check_circle_outline, onTap: Api.isBoss ? () => _list(c, 'active') : null),
-                  StatTile(intOf(t['inactive']), 'Inactive (not giving)', Brand.amber, Icons.pause_circle_outline, onTap: Api.isBoss ? () => _list(c, 'inactive') : null),
-                  StatTile(intOf(t['dropout']), 'Dropout', Brand.red, Icons.person_off_outlined, onTap: Api.isBoss ? () => _list(c, 'dropout') : null),
-                ]),
-                const SizedBox(height: 12),
-                _StatusPanel(t),
-                if (intOf(d['pendingRequests']) > 0) ...[
-                  const SizedBox(height: 10),
-                  Panel(
-                    color: Brand.amber.withAlpha(24),
-                    child: Row(children: [
-                      const Icon(Icons.hourglass_top, color: Brand.amber),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('${intOf(d['pendingRequests'])} ${'requests are waiting for approval'.tr}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600))),
-                    ]),
-                  ),
-                ],
+                if (Api.isBuyer) _BuyerHeader() else _BossHeader(c),
+                if (Api.isBoss) ...[const SizedBox(height: 14), _Filters(c)],
+                const SizedBox(height: 14),
+                _Numbers(c, t),
+                if (pending > 0) _PendingNote(pending),
                 if (level.isNotEmpty && level != 'null' && rows.isNotEmpty) ...[
-                  SectionTitle(_levelTitle(level)),
-                  ...rows.map((r) => _BreakRow(r, onTap: level == 'buyerId' ? null : () => c.drill(level, str(r['id'])))),
+                  _head(_levelTitle(level).tr),
+                  _BreakTable(rows, t, onTap: level == 'buyerId' ? null : (id) => c.drill(level, id)),
                 ],
-                SectionTitle('Year report', trailing: _YearPicker(c)),
-                _YearPanel(yr),
-                if (Api.isBoss) ...[
-                  const SizedBox(height: 16),
-                  Obx(() => BigButton(c.downloading.value ? 'Please wait...' : 'Download Excel', Icons.download, c.downloading.value ? null : c.excel, color: Brand.green)),
-                ],
-                const SizedBox(height: 30),
+                _head('Year report'.tr, trailing: _YearPicker(c)),
+                _YearBox(yr),
               ]),
             ),
           ]),
@@ -170,6 +127,14 @@ class DashboardPage extends StatelessWidget {
     );
   }
 }
+
+Widget _head(String t, {Widget? trailing}) => Padding(
+      padding: const EdgeInsets.fromLTRB(2, 22, 0, 8),
+      child: Row(children: [
+        Expanded(child: Text(t, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Brand.ink))),
+        if (trailing != null) trailing,
+      ]),
+    );
 
 String _levelTitle(String level) {
   switch (level) {
@@ -184,45 +149,85 @@ String _levelTitle(String level) {
   }
 }
 
-class _BuyerActions extends StatelessWidget {
+/// Bosses: "Reports" + where the numbers are for + Download Excel at the top.
+class _BossHeader extends StatelessWidget {
+  final DashController c;
+  const _BossHeader(this.c);
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Panel(
-          color: Brand.blue,
-          padding: const EdgeInsets.all(18),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Namaste'.tr, style: const TextStyle(color: Colors.white70, fontSize: 15)),
-            Text(str(Api.user['name']), style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text('${'Village'.tr}: ${locName(Api.user['village'])}  (${str(asMap(Api.user['village'])['code'])})', style: const TextStyle(color: Colors.white, fontSize: 16)),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        BigButton('Add new farmer', Icons.person_add_alt_1, () async {
-          await Get.to(() => const FarmerFormPage());
-          if (Get.isRegistered<DashController>()) Get.find<DashController>().reload(silent: true);
-        }, color: Brand.green),
-        const SizedBox(height: 10),
-        BigButton('My farmers', Icons.groups, () => Get.to(() => Scaffold(appBar: AppBar(title: Text('My farmers'.tr)), body: const FarmersPage())), outlined: true),
-      ]);
+  Widget build(BuildContext context) => Obx(() {
+        String nameOf(List<Map<String, dynamic>> l, String id) => locName(l.firstWhere((e) => str(e['id']) == id, orElse: () => <String, dynamic>{}));
+        final where = [
+          if (c.unitId.value.isNotEmpty) nameOf(c.units, c.unitId.value),
+          if (c.bccId.value.isNotEmpty) nameOf(c.bccs, c.bccId.value),
+          if (c.villageId.value.isNotEmpty) nameOf(c.villages, c.villageId.value),
+        ].where((e) => e.isNotEmpty).join('  ›  ');
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Reports'.tr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Brand.ink)),
+              const SizedBox(height: 2),
+              Text(where.isEmpty ? (Api.role == 'superadmin' ? 'All units'.tr : _scope()) : where, style: const TextStyle(fontSize: 14, color: Brand.muted)),
+            ]),
+          ),
+          OutlinedButton.icon(
+            onPressed: c.downloading.value ? null : c.excel,
+            icon: c.downloading.value ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.file_download_outlined, size: 19),
+            label: Text((c.downloading.value ? 'Please wait...' : 'Download Excel').tr),
+            style: OutlinedButton.styleFrom(foregroundColor: Brand.green, side: BorderSide(color: Brand.green.withAlpha(140)), minimumSize: const Size(0, 42), padding: const EdgeInsets.symmetric(horizontal: 14), textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+          ),
+        ]);
+      });
+
+  String _scope() => Api.role == 'unit_head' ? locName(Api.user['unit']) : locName(Api.user['bcc']);
 }
 
+/// Buyers: hello + village, and the two things they do most.
+class _BuyerHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => PlainBox(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Namaste'.tr, style: const TextStyle(fontSize: 14, color: Brand.muted)),
+          Text(locName(Api.user), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Brand.ink)),
+          Text('${'Village'.tr}: ${locName(Api.user['village'])}  (${str(asMap(Api.user['village'])['code'])})', style: const TextStyle(fontSize: 15, color: Brand.muted)),
+          const SizedBox(height: 12),
+          Wrap(spacing: 10, runSpacing: 8, children: [
+            FilledButton.icon(
+              onPressed: () async {
+                await Get.to(() => const FarmerFormPage());
+                if (Get.isRegistered<DashController>()) Get.find<DashController>().reload(silent: true);
+              },
+              icon: const Icon(Icons.person_add_alt_1, size: 20),
+              label: Text('Add new farmer'.tr),
+              style: FilledButton.styleFrom(backgroundColor: Brand.green, minimumSize: const Size(0, 46)),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => Get.to(() => Scaffold(appBar: AppBar(title: Text('My farmers'.tr)), body: const FarmersPage())),
+              icon: const Icon(Icons.groups_outlined, size: 20),
+              label: Text('My farmers'.tr),
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 46)),
+            ),
+          ]),
+        ]),
+      );
+}
+
+/// Unit / BCC / Village pickers on one line, with "Clear" when something is chosen.
 class _Filters extends StatelessWidget {
   final DashController c;
   const _Filters(this.c);
 
   Widget drop(String label, String value, List<Map<String, dynamic>> items, void Function(String) onChange) {
-    return Expanded(
-      child: DropdownButtonFormField<String>(
-        value: items.any((e) => str(e['id']) == value) ? value : '',
-        isExpanded: true,
-        decoration: InputDecoration(labelText: label.tr, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
-        items: [
-          DropdownMenuItem(value: '', child: Text('All'.tr)),
-          ...items.map((e) => DropdownMenuItem(value: str(e['id']), child: Text('${locName(e)} (${str(e['code'])})', overflow: TextOverflow.ellipsis))),
-        ],
-        onChanged: (v) => onChange(v ?? ''),
-      ),
+    return DropdownButtonFormField<String>(
+      value: items.any((e) => str(e['id']) == value) ? value : '',
+      isExpanded: true,
+      isDense: true,
+      decoration: InputDecoration(labelText: label.tr, fillColor: Brand.bg, contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
+      items: [
+        DropdownMenuItem(value: '', child: Text('All'.tr)),
+        ...items.map((e) => DropdownMenuItem(value: str(e['id']), child: Text('${locName(e)} (${str(e['code'])})', overflow: TextOverflow.ellipsis))),
+      ],
+      onChanged: (v) => onChange(v ?? ''),
     );
   }
 
@@ -232,68 +237,233 @@ class _Filters extends StatelessWidget {
         final bccs = c.bccs.where((e) => u.isEmpty || str(e['unitId']) == u).toList();
         final vils = c.villages.where((e) => (u.isEmpty || str(e['unitId']) == u) && (b.isEmpty || str(e['bccId']) == b)).toList();
         final showUnit = Api.role == 'superadmin', showBcc = Api.role != 'bcc_head';
-        return Panel(
+        final any = u.isNotEmpty || b.isNotEmpty || c.villageId.value.isNotEmpty;
+        final fields = <Widget>[
+          if (showUnit) drop('Unit', u, c.units, c.setUnit),
+          if (showBcc) drop('BCC', b, bccs, c.setBcc),
+          drop('Village', c.villageId.value, vils, c.setVillage),
+        ];
+        final clear = TextButton(
+          onPressed: any ? () => c.setUnit('') : null,
+          child: Text('Clear'.tr),
+        );
+        return PlainBox(
+          padding: const EdgeInsets.all(12),
           child: LayoutBuilder(builder: (context, box) {
-            final fields = <Widget>[
-              if (showUnit) drop('Unit', u, c.units, c.setUnit),
-              if (showBcc) drop('BCC', b, bccs, c.setBcc),
-              drop('Village', c.villageId.value, vils, c.setVillage),
-            ];
             if (box.maxWidth < 560) {
-              return Column(children: [
-                for (final f in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: Row(children: [f])),
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final f in fields) Padding(padding: const EdgeInsets.only(bottom: 10), child: f),
+                if (any) Align(alignment: Alignment.centerRight, child: clear),
               ]);
             }
-            return Row(children: [for (var i = 0; i < fields.length; i++) ...[if (i > 0) const SizedBox(width: 10), fields[i]]]);
+            return Row(children: [
+              for (var i = 0; i < fields.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: fields[i])],
+              const SizedBox(width: 6),
+              clear,
+            ]);
           }),
         );
       });
 }
 
-class _BreakRow extends StatelessWidget {
-  final Map<String, dynamic> r;
-  final VoidCallback? onTap;
-  const _BreakRow(this.r, {this.onTap});
+/// One box: the four numbers in columns, and under them one bar split by status with the % of each.
+class _Numbers extends StatelessWidget {
+  final DashController c;
+  final Map<String, dynamic> t;
+  const _Numbers(this.c, this.t);
   @override
   Widget build(BuildContext context) {
-    final total = intOf(r['total']), a = intOf(r['active']), i = intOf(r['inactive']), d = intOf(r['dropout']);
-    Widget seg(int n, Color col) => n <= 0 ? const SizedBox.shrink() : Expanded(flex: n, child: Container(color: col));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Panel(
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(locName(r) + (str(r['code']).isNotEmpty ? '  (${str(r['code'])})' : ''), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
-              Text('$total', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Brand.blue)),
-              if (onTap != null) const Icon(Icons.chevron_right, color: Brand.grey),
-            ]),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(6),
-              child: SizedBox(height: 10, child: total == 0 ? Container(color: Brand.line) : Row(children: [seg(a, Brand.green), seg(i, Brand.amber), seg(d, Brand.red)])),
+    final total = intOf(t['total']), a = intOf(t['active']), i = intOf(t['inactive']), d = intOf(t['dropout']);
+    String pct(int n) => total == 0 ? '0%' : '${(n * 100 / total).round()}%';
+    Widget cell(String label, int n, Color col, String status, {String? sub}) => Expanded(
+          child: InkWell(
+            onTap: Api.isBoss ? () => _list(c, status) : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+              child: Column(children: [
+                Text('$n', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: col, height: 1.1)),
+                const SizedBox(height: 2),
+                Text(label.tr, style: const TextStyle(fontSize: 13, color: Brand.muted), textAlign: TextAlign.center),
+                if (sub != null) Text(sub, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: col.withAlpha(200))),
+              ]),
             ),
-            const SizedBox(height: 8),
-            Wrap(spacing: 14, runSpacing: 2, children: [
-              _dot(Brand.green, '${'Active'.tr} $a'),
-              _dot(Brand.amber, '${'Inactive'.tr} $i'),
-              _dot(Brand.red, '${'Dropout'.tr} $d'),
-              if (intOf(r['transferred']) > 0) _dot(Brand.blue, '${'Transferred'.tr} ${intOf(r['transferred'])}'),
-            ]),
+          ),
+        );
+    Widget seg(int n, Color col) => n <= 0 ? const SizedBox.shrink() : Expanded(flex: n, child: Container(color: col));
+    const sep = SizedBox(height: 48, child: VerticalDivider(width: 1, color: Brand.line));
+    return PlainBox(
+      child: Column(children: [
+        Row(children: [
+          cell('All farmers', total, Brand.ink, ''),
+          sep,
+          cell('Active (giving milk)', a, Brand.green, 'active', sub: pct(a)),
+          sep,
+          cell('Inactive (not giving)', i, Brand.amber, 'inactive', sub: pct(i)),
+          sep,
+          cell('Dropout', d, Brand.red, 'dropout', sub: pct(d)),
+        ]),
+        const Divider(height: 1, color: Brand.line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: SizedBox(height: 10, child: total == 0 ? Container(color: Brand.line) : Row(children: [seg(a, Brand.green), seg(i, Brand.amber), seg(d, Brand.red)])),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// "2 requests are waiting for approval  ·  Open" — a thin amber line, tap to go to Approvals.
+class _PendingNote extends StatelessWidget {
+  final int n;
+  const _PendingNote(this.n);
+  @override
+  Widget build(BuildContext context) {
+    final canJump = Api.isBoss && Get.isRegistered<ShellController>();
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      decoration: BoxDecoration(color: Brand.amber.withAlpha(22), borderRadius: BorderRadius.circular(8), border: const Border(left: BorderSide(color: Brand.amber, width: 3))),
+      child: InkWell(
+        onTap: canJump ? () => Get.find<ShellController>().index.value = 2 : null, // tab 2 = Approvals for every boss
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(children: [
+            const Icon(Icons.hourglass_top, size: 19, color: Brand.amber),
+            const SizedBox(width: 8),
+            Expanded(child: Text('$n ${'requests are waiting for approval'.tr}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Brand.ink))),
+            if (canJump) Text('Open'.tr, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Brand.blue)),
+            if (canJump) const Icon(Icons.chevron_right, size: 18, color: Brand.blue),
           ]),
         ),
       ),
     );
   }
+}
 
-  Widget _dot(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-        const SizedBox(width: 5),
-        Text(t, style: const TextStyle(fontSize: 14, color: Brand.muted)),
-      ]);
+/// The breakdown as a register: one row per unit / BCC / village / buyer, a TOTAL row at the bottom.
+class _BreakTable extends StatelessWidget {
+  final List<Map<String, dynamic>> rows;
+  final Map<String, dynamic> totals;
+  final void Function(String id)? onTap;
+  const _BreakTable(this.rows, this.totals, {this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final showTr = rows.any((r) => intOf(r['transferred']) > 0);
+    return PlainBox(
+      child: LayoutBuilder(builder: (context, box) {
+        final wide = box.maxWidth >= 620;
+        const head = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Brand.muted, letterSpacing: 0.4);
+        Widget n(int v, Color col, {bool bold = false}) => SizedBox(
+              width: 74,
+              child: Text('$v', textAlign: TextAlign.right, style: TextStyle(fontSize: 15, fontWeight: bold ? FontWeight.w700 : FontWeight.w500, color: v == 0 && !bold ? Brand.grey : col, fontFeatures: const [FontFeature.tabularFigures()])),
+            );
+        Widget line(Map<String, dynamic> r, {bool total = false}) {
+          final a = intOf(r['active']), i = intOf(r['inactive']), d = intOf(r['dropout']), all = intOf(r['total']);
+          final name = total ? 'TOTAL'.tr : locName(r) + (str(r['code']).isNotEmpty ? '  (${str(r['code'])})' : '');
+          final tap = !total && onTap != null ? () => onTap!(str(r['id'])) : null;
+          final nameStyle = TextStyle(fontSize: 16, fontWeight: total ? FontWeight.w800 : FontWeight.w600, color: Brand.ink);
+          return InkWell(
+            onTap: tap,
+            child: Container(
+              color: total ? Brand.bg : null,
+              padding: EdgeInsets.fromLTRB(16, 12, tap != null ? 4 : 16, 12),
+              child: Row(children: [
+                Expanded(
+                  child: wide
+                      ? Text(name, style: nameStyle, overflow: TextOverflow.ellipsis)
+                      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(name, style: nameStyle, overflow: TextOverflow.ellipsis),
+                          const SizedBox(height: 2),
+                          Text.rich(TextSpan(style: const TextStyle(fontSize: 13), children: [
+                            TextSpan(text: '$a ${'Active'.tr}', style: const TextStyle(color: Brand.green)),
+                            const TextSpan(text: ' · ', style: TextStyle(color: Brand.grey)),
+                            TextSpan(text: '$i ${'Inactive'.tr}', style: const TextStyle(color: Brand.amber)),
+                            const TextSpan(text: ' · ', style: TextStyle(color: Brand.grey)),
+                            TextSpan(text: '$d ${'Dropout'.tr}', style: const TextStyle(color: Brand.red)),
+                          ])),
+                        ]),
+                ),
+                if (wide) ...[n(a, Brand.green), n(i, Brand.amber), n(d, Brand.red), if (showTr) n(intOf(r['transferred']), Brand.blue)],
+                n(all, Brand.ink, bold: true),
+                if (onTap != null) SizedBox(width: 28, child: tap != null ? const Icon(Icons.chevron_right, color: Brand.grey) : null),
+              ]),
+            ),
+          );
+        }
+
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Container(
+            color: Brand.bg,
+            padding: EdgeInsets.fromLTRB(16, 8, onTap != null ? 4 : 16, 8),
+            child: Row(children: [
+              Expanded(child: Text('Name'.tr.toUpperCase(), style: head)),
+              if (wide) ...[
+                for (final h in ['Active', 'Inactive', 'Dropout', if (showTr) 'Transferred']) SizedBox(width: 74, child: Text(h.tr.toUpperCase(), style: head, textAlign: TextAlign.right)),
+              ],
+              SizedBox(width: 74, child: Text('Farmers'.tr.toUpperCase(), style: head, textAlign: TextAlign.right)),
+              if (onTap != null) const SizedBox(width: 28),
+            ]),
+          ),
+          for (final r in rows) ...[const Divider(height: 1, color: Brand.line), line(r)],
+          if (rows.length > 1) ...[const Divider(height: 1, color: Brand.line), line(totals, total: true)],
+        ]);
+      }),
+    );
+  }
+}
+
+/// The chosen year: three numbers in a row, then the month-by-month chart.
+class _YearBox extends StatelessWidget {
+  final Map<String, dynamic> yr;
+  const _YearBox(this.yr);
+  @override
+  Widget build(BuildContext context) {
+    final months = asList(yr['months']);
+    Widget num(int n, String label, Color c) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(children: [
+              Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: c, height: 1.1)),
+              const SizedBox(height: 2),
+              Text(label.tr, style: const TextStyle(fontSize: 13, color: Brand.muted), textAlign: TextAlign.center),
+            ]),
+          ),
+        );
+    const sep = SizedBox(height: 44, child: VerticalDivider(width: 1, color: Brand.line));
+    Widget key(Color c, String t) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2))),
+          const SizedBox(width: 6),
+          Text(t.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
+        ]);
+    return PlainBox(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          num(intOf(yr['joined']), 'New farmers', Brand.green),
+          sep,
+          num(intOf(yr['dropout']), 'Dropouts', Brand.red),
+          sep,
+          num(intOf(yr['transfers']), 'Transfers', Brand.blue),
+        ]),
+        const Divider(height: 1, color: Brand.line),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text('Month by month'.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.ink))),
+              key(Brand.green, 'New farmers'),
+              const SizedBox(width: 14),
+              key(Brand.red, 'Dropouts'),
+            ]),
+            const SizedBox(height: 12),
+            MonthlyChart(joined: [for (final m in months) intOf(m['joined'])], dropout: [for (final m in months) intOf(m['dropout'])]),
+          ]),
+        ),
+      ]),
+    );
+  }
 }
 
 class _YearPicker extends StatelessWidget {
@@ -312,46 +482,4 @@ class _YearPicker extends StatelessWidget {
           },
         ));
   }
-}
-
-class _YearPanel extends StatelessWidget {
-  final Map<String, dynamic> yr;
-  const _YearPanel(this.yr);
-  @override
-  Widget build(BuildContext context) {
-    final months = asList(yr['months']);
-    var top = 1;
-    for (final m in months) {
-      top = [top, intOf(m['joined']), intOf(m['dropout'])].reduce((a, b) => a > b ? a : b);
-    }
-    const names = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
-    return Panel(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          _num(intOf(yr['joined']), 'New farmers', Brand.green),
-          _num(intOf(yr['dropout']), 'Dropouts', Brand.red),
-          _num(intOf(yr['transfers']), 'Transfers', Brand.blue),
-        ]),
-        const SizedBox(height: 16),
-        MonthlyChart(joined: [for (final m in months) intOf(m['joined'])], dropout: [for (final m in months) intOf(m['dropout'])]),
-        const SizedBox(height: 6),
-        Row(children: [
-          Container(width: 10, height: 10, color: Brand.green),
-          const SizedBox(width: 5),
-          Text('New farmers'.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
-          const SizedBox(width: 14),
-          Container(width: 10, height: 10, color: Brand.red),
-          const SizedBox(width: 5),
-          Text('Dropouts'.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
-        ]),
-      ]),
-    );
-  }
-
-  Widget _num(int n, String label, Color c) => Expanded(
-        child: Column(children: [
-          Text('$n', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: c)),
-          Text(label.tr, style: const TextStyle(fontSize: 13, color: Brand.muted), textAlign: TextAlign.center),
-        ]),
-      );
 }

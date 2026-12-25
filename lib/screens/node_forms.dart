@@ -193,39 +193,85 @@ Future<bool> addEmployeeWizard() async {
     toast(errText(e), error: true);
     return false;
   }
+  // "kothrur (200) · thadava · Narsipatanam": the full path, so two places with the same name can't be mixed up
+  String nameOf(List<Map<String, dynamic>> l, dynamic id) {
+    final m = l.firstWhere((e) => str(e['id']) == str(id), orElse: () => <String, dynamic>{});
+    return m.isEmpty ? '' : locName(m);
+  }
+  String pathOf(String role, Map<String, dynamic> t) {
+    final parts = <String>['${locName(t)} (${str(t['code'])})'];
+    if (role == 'buyer') parts.add(nameOf(bccs, t['bccId']));
+    if (role != 'unit_head') parts.add(nameOf(units, t['unitId']));
+    return parts.where((e) => e.isNotEmpty).join('  ·  ');
+  }
+  const about = {
+    'unit_head': 'Looks after one unit: all its BCCs, villages and farmers',
+    'bcc_head': 'Looks after one BCC: approves transfers and dropouts',
+    'buyer': 'Works in one village: adds farmers and marks milk',
+  };
   final pick = await Get.dialog<Map<String, String>>(StatefulBuilder(
     builder: (context, setS) {
       final targets = role == 'unit_head' ? units : (role == 'bcc_head' ? bccs : vils);
       if (!targets.any((t) => str(t['id']) == targetId)) targetId = targets.isEmpty ? '' : str(targets.first['id']);
       final label = role == 'unit_head' ? 'Unit' : (role == 'bcc_head' ? 'BCC' : 'Village');
       return AlertDialog(
-        title: Text('Add login'.tr),
+        titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 4),
+        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Step 1 of 2'.tr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Brand.muted)),
+          Text('Add login'.tr, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+        ]),
         content: SizedBox(
-          width: 420,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (roles.length > 1) ...[
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (roles.length > 1) ...[
+                Text('Who is this person?'.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.muted)),
+                const SizedBox(height: 6),
+                // the roles as a short list with one line about each, instead of a dropdown
+                Container(
+                  decoration: BoxDecoration(border: Border.all(color: Brand.line), borderRadius: BorderRadius.circular(10)),
+                  child: Column(children: [
+                    for (var i = 0; i < roles.length; i++) ...[
+                      if (i > 0) const Divider(height: 1, color: Brand.line),
+                      InkWell(
+                        onTap: () => setS(() => role = roles[i]),
+                        child: Container(
+                          color: role == roles[i] ? Brand.blueSoft : null,
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          child: Row(children: [
+                            Icon(role == roles[i] ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: role == roles[i] ? Brand.blue : Brand.grey),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(roleLabel(roles[i]), style: TextStyle(fontSize: 16, fontWeight: role == roles[i] ? FontWeight.w700 : FontWeight.w600, color: Brand.ink)),
+                                Text((about[roles[i]] ?? '').tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
+                              ]),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ],
+                  ]),
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text('${'Where does he work?'.tr} (${label.tr})', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.muted)),
+              const SizedBox(height: 6),
               DropdownButtonFormField<String>(
-                value: role,
-                decoration: InputDecoration(labelText: 'Role'.tr),
-                items: [for (final x in roles) DropdownMenuItem(value: x, child: Text(roleLabel(x)))],
-                onChanged: (v) => setS(() => role = v ?? role),
+                value: targetId.isEmpty ? null : targetId,
+                isExpanded: true,
+                decoration: InputDecoration(hintText: label.tr, prefixIcon: const Icon(Icons.place_outlined)),
+                items: [for (final t in targets) DropdownMenuItem(value: str(t['id']), child: Text(pathOf(role, t), overflow: TextOverflow.ellipsis))],
+                onChanged: (v) => setS(() => targetId = v ?? ''),
               ),
-              const SizedBox(height: 12),
-            ],
-            DropdownButtonFormField<String>(
-              value: targetId.isEmpty ? null : targetId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: label.tr),
-              items: [for (final t in targets) DropdownMenuItem(value: str(t['id']), child: Text('${locName(t)} (${str(t['code'])})', overflow: TextOverflow.ellipsis))],
-              onChanged: (v) => setS(() => targetId = v ?? ''),
-            ),
-            if (targets.isEmpty)
-              Padding(padding: const EdgeInsets.only(top: 12), child: Text('First create it in Structure, then choose it here'.tr, style: const TextStyle(color: Brand.red))),
-          ]),
+              if (targets.isEmpty)
+                Padding(padding: const EdgeInsets.only(top: 10), child: Text('First create it in Structure, then choose it here'.tr, style: const TextStyle(color: Brand.red))),
+            ]),
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
-          FilledButton(onPressed: targetId.isEmpty ? null : () => Get.back(result: {'role': role, 'target': targetId}), child: Text('Next'.tr)),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel'.tr)),
+          FilledButton(onPressed: targetId.isEmpty ? null : () => Navigator.of(context).pop({'role': role, 'target': targetId}), child: Text('Next'.tr)),
         ],
       );
     },

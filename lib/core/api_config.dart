@@ -2,7 +2,7 @@
 // After you host the Node.js backend (for example on Render), put its address here. No slash at the end.
 class ApiConfig {
   //static const String serverUrl = 'https://YOUR-BACKEND-NAME.onrender.com';
-  static const String serverUrl = 'http://192.168.43.3:3000';
+  static const String serverUrl = 'http://10.160.90.33:3000';
   static String get baseUrl => '$serverUrl/api';
 }
 
