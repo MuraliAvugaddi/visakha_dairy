@@ -3,10 +3,12 @@
     <uses-permission android:name="android.permission.CAMERA"/>
 
     <application
-        android:label="Visakha Dairy"
+        android:label="Sukhibhava Card"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="false">
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:usesCleartextTraffic="true">
+        <!-- usesCleartextTraffic=true: the server is http://... on your network. When you move the server to https (Render etc.) you can set it back to false. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

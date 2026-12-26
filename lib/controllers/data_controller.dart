@@ -13,7 +13,45 @@ import 'package:get/get.dart';
 import '../core/api.dart';
 import '../core/widgets.dart';
 
-abstract class DataController<T> extends GetxController {
+/// Add to a controller to reload when the person comes back to the app
+/// (phone unlocked, switched back from WhatsApp, browser tab opened again).
+mixin ReloadWhenAppOpens on GetxController {
+  late final _ResumeWatcher _watcher = _ResumeWatcher(onAppOpened);
+
+  /// What to do when the app is opened again (silently).
+  void onAppOpened();
+
+  @override
+  void onInit() {
+    super.onInit();
+    WidgetsBinding.instance.addObserver(_watcher);
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(_watcher);
+    super.onClose();
+  }
+}
+
+class _ResumeWatcher with WidgetsBindingObserver {
+  final VoidCallback onOpened;
+  DateTime _last = DateTime.now();
+  _ResumeWatcher(this.onOpened);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // at most once in 15 seconds, so quick back-and-forth does not load again and again
+    if (state == AppLifecycleState.resumed && DateTime.now().difference(_last) > const Duration(seconds: 15)) {
+      _last = DateTime.now();
+      onOpened();
+    }
+  }
+}
+
+abstract class DataController<T> extends GetxController with ReloadWhenAppOpens {
+  @override
+  void onAppOpened() => reload(silent: true);
+
   final Rxn<T> data = Rxn<T>();
   final RxnString error = RxnString();
   final RxBool loading = false.obs;

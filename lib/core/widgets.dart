@@ -9,15 +9,73 @@ import 'i18n.dart';
 import 'theme.dart';
 import 'util.dart';
 
+// ---------------------------------------------------------------------------------------------
+// Messages ("Saved", errors). Drawn on top of everything, but NOT as a route:
+// so closing a pop-up (Get.back / Navigator.pop) always closes the pop-up, never the message.
+// (GetX's own snackbar is a route; Get.back() closed it instead of the dialog — that is why
+//  "Save" sometimes left the dialog open and the list did not reload.)
+// ---------------------------------------------------------------------------------------------
+OverlayEntry? _toastEntry;
+Timer? _toastTimer;
+
 void toast(String message, {bool error = false}) {
-  Get.rawSnackbar(
-    message: message,
-    backgroundColor: error ? Brand.red : Brand.green,
-    snackPosition: SnackPosition.BOTTOM,
-    margin: const EdgeInsets.all(16),
-    borderRadius: 12,
-    duration: Duration(seconds: error ? 5 : 3),
-  );
+  final overlay = Get.key.currentState?.overlay;
+  if (overlay == null) return;
+  _hideToast();
+  final entry = OverlayEntry(builder: (_) => _Toast(message, error: error, onClose: _hideToast));
+  _toastEntry = entry;
+  overlay.insert(entry);
+  _toastTimer = Timer(Duration(seconds: error ? 5 : 3), _hideToast);
+}
+
+void _hideToast() {
+  _toastTimer?.cancel();
+  _toastTimer = null;
+  _toastEntry?.remove();
+  _toastEntry = null;
+}
+
+class _Toast extends StatelessWidget {
+  final String message;
+  final bool error;
+  final VoidCallback onClose;
+  const _Toast(this.message, {required this.error, required this.onClose});
+  @override
+  Widget build(BuildContext context) {
+    final col = error ? Brand.red : Brand.green;
+    return Positioned(
+      left: 16,
+      right: 16,
+      bottom: 24 + MediaQuery.of(context).viewPadding.bottom + MediaQuery.of(context).viewInsets.bottom,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 200),
+            builder: (context, t, child) => Opacity(opacity: t, child: Transform.translate(offset: Offset(0, 12 * (1 - t)), child: child)),
+            child: Material(
+              color: const Color(0xFF1F2633),
+              elevation: 6,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                onTap: onClose,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+                  child: Row(children: [
+                    Icon(error ? Icons.error_outline : Icons.check_circle, color: col == Brand.green ? const Color(0xFF6FD08A) : const Color(0xFFFF8A8A), size: 22),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(message, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600))),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 String errText(Object e) => e is ApiException ? e.message.tr : 'Something went wrong. Please try again.'.tr;
@@ -34,20 +92,178 @@ Future<bool> run(Future<void> Function() job, {String? done}) async {
   }
 }
 
-Future<bool> confirm(String title, String body, {String yes = 'Yes', bool danger = false}) async {
-  final r = await Get.dialog<bool>(AlertDialog(
-    title: Text(title.tr),
-    content: Text(body.tr, style: const TextStyle(fontSize: 16)),
-    actions: [
-      TextButton(onPressed: () => Get.back(result: false), child: Text('No'.tr)),
-      FilledButton(
-        style: danger ? FilledButton.styleFrom(backgroundColor: Brand.red) : null,
-        onPressed: () => Get.back(result: true),
-        child: Text(yes.tr),
+// ---------------------------------------------------------------------------------------------
+// Pop-ups. Every pop-up in the app uses AppDialog, so they all look and behave the same:
+//   icon + title (+ one line under it) · the form · Cancel / OK.
+//   * OK shows a spinner while it works, so nobody taps twice.
+//   * On a phone the two buttons share the full width (easy to hit with a thumb).
+//   * onOk closes the dialog itself (Navigator.pop) when the work is done.
+// ---------------------------------------------------------------------------------------------
+class AppDialog extends StatefulWidget {
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Color color;
+  final Widget? child;
+  final String okLabel, cancelLabel;
+  final Color? okColor;
+  final FutureOr<void> Function()? onOk; // null = no OK button (for example a "choose one" list)
+  final bool okEnabled;
+  final double width;
+  const AppDialog({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.color = Brand.blue,
+    this.child,
+    this.okLabel = 'Save',
+    this.cancelLabel = 'Cancel',
+    this.okColor,
+    this.onOk,
+    this.okEnabled = true,
+    this.width = 460,
+  });
+  @override
+  State<AppDialog> createState() => _AppDialogState();
+}
+
+class _AppDialogState extends State<AppDialog> {
+  bool _busy = false;
+
+  Future<void> _ok() async {
+    if (_busy || widget.onOk == null) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onOk!();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final okColor = widget.okColor ?? widget.color;
+    final cancel = TextButton(
+      onPressed: _busy ? null : () => Navigator.of(context).pop(),
+      style: TextButton.styleFrom(foregroundColor: Brand.muted, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 18)),
+      child: Text(widget.cancelLabel.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+    );
+    final ok = widget.onOk == null
+        ? null
+        : FilledButton(
+            onPressed: _busy || !widget.okEnabled ? null : _ok,
+            style: FilledButton.styleFrom(backgroundColor: okColor, minimumSize: const Size(0, 48), padding: const EdgeInsets.symmetric(horizontal: 22)),
+            child: _busy ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white)) : Text(widget.okLabel.tr, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          );
+    return Dialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.white,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: widget.width),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // ---- header ----
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              if (widget.icon != null) ...[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: widget.color.withAlpha(24), borderRadius: BorderRadius.circular(10)),
+                  child: Icon(widget.icon, color: widget.color, size: 22),
+                ),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.title.tr, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: Brand.ink)),
+                  if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(widget.subtitle!, style: const TextStyle(fontSize: 14, color: Brand.muted)),
+                  ],
+                ]),
+              ),
+            ]),
+          ),
+          // ---- the form ----
+          if (widget.child != null)
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 8),
+                child: widget.child,
+              ),
+            ),
+          // ---- buttons ----
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: LayoutBuilder(builder: (context, box) {
+              if (ok == null) return Align(alignment: Alignment.centerRight, child: cancel);
+              if (box.maxWidth < 380) {
+                // phone: both buttons share the width
+                return Row(children: [Expanded(child: cancel), const SizedBox(width: 10), Expanded(child: ok)]);
+              }
+              return Row(mainAxisAlignment: MainAxisAlignment.end, children: [cancel, const SizedBox(width: 8), ok]);
+            }),
+          ),
+        ]),
       ),
-    ],
+    );
+  }
+}
+
+/// "Are you sure?" — true when the person taps the OK button.
+Future<bool> confirm(String title, String body, {String yes = 'Yes', bool danger = false}) async {
+  final r = await Get.dialog<bool>(Builder(
+    builder: (ctx) => AppDialog(
+      title: title,
+      icon: danger ? Icons.warning_amber_rounded : Icons.help_outline,
+      color: danger ? Brand.red : Brand.blue,
+      okLabel: yes,
+      cancelLabel: 'No',
+      onOk: () => Navigator.of(ctx).pop(true),
+      child: Text(body.tr, style: const TextStyle(fontSize: 16, height: 1.4, color: Brand.ink)),
+    ),
   ));
   return r == true;
+}
+
+/// "Choose one" pop-up (for example: which buyer). Returns the chosen item, or null.
+Future<Map<String, dynamic>?> pickOne(String title, List<Map<String, dynamic>> items, {String? subtitle, String Function(Map<String, dynamic>)? line2}) {
+  return Get.dialog<Map<String, dynamic>>(Builder(
+    builder: (ctx) => AppDialog(
+      title: title,
+      subtitle: subtitle,
+      icon: Icons.swap_horiz,
+      child: Container(
+        decoration: BoxDecoration(border: Border.all(color: Brand.line), borderRadius: BorderRadius.circular(10)),
+        child: Column(children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1, color: Brand.line),
+            InkWell(
+              onTap: () => Navigator.of(ctx).pop(items[i]),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                child: Row(children: [
+                  Avatar(str(items[i]['name']), size: 36),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(locName(items[i]), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Brand.ink)),
+                      if (line2 != null && line2(items[i]).isNotEmpty) Text(line2(items[i]), style: const TextStyle(fontSize: 13, color: Brand.muted)),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, color: Brand.grey),
+                ]),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    ),
+  ));
 }
 
 class Panel extends StatelessWidget {

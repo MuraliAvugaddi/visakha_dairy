@@ -1,6 +1,7 @@
 // shell.dart — the frame after login. Wide screen: a blue sidebar with the logo, tabs, your name and a LOGOUT button.
 // Phone: top bar + bottom tabs; Logout is in the round person menu (top right) and is also shown in a red row.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import '../controllers/auth_controller.dart';
 import '../core/api.dart';
@@ -87,6 +88,22 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   late final ShellController sc;
+  DateTime? _lastBack;
+
+  /// Phone "back" button on the main screen: other tab -> first tab; first tab -> press twice to close.
+  void _onBack() {
+    if (sc.index.value != 0) {
+      sc.index.value = 0;
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBack != null && now.difference(_lastBack!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+    } else {
+      _lastBack = now;
+      toast('Press back again to close the app'.tr);
+    }
+  }
 
   @override
   void initState() {
@@ -124,11 +141,16 @@ class _ShellState extends State<Shell> {
             ]),
           );
         }
-        return Scaffold(
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _onBack();
+          },
+          child: Scaffold(
           appBar: AppBar(
             titleSpacing: 12,
             title: Row(children: [
-              ClipOval(child: Image.asset('assets/logo.png', width: 36, height: 36)),
+              Image.asset('assets/logo_round.png', width: 36, height: 36),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -159,6 +181,7 @@ class _ShellState extends State<Shell> {
             onDestinationSelected: (v) => sc.index.value = v,
             destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.icon), label: t.label.tr)],
           ),
+        ),
         );
       });
     });
@@ -249,22 +272,43 @@ class _Sidebar extends StatelessWidget {
 
 Future<void> changePasswordDialog() async {
   final oldC = TextEditingController(), newC = TextEditingController();
-  await Get.dialog(AlertDialog(
-    title: Text('Change password'.tr),
-    content: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: oldC, obscureText: true, decoration: InputDecoration(labelText: 'Old password'.tr)),
-      const SizedBox(height: 12),
-      TextField(controller: newC, obscureText: true, decoration: InputDecoration(labelText: 'New password (6 or more letters)'.tr)),
-    ]),
-    actions: [
-      TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr)),
-      FilledButton(
-        onPressed: () async {
-          final ok = await run(() async => Api.post('/auth/password', {'oldPassword': oldC.text, 'newPassword': newC.text}), done: 'Password changed');
-          if (ok) Get.back();
-        },
-        child: Text('Save'.tr),
-      ),
-    ],
+  var show = false;
+  String? err;
+  await Get.dialog(StatefulBuilder(
+    builder: (context, setS) => AppDialog(
+      title: 'Change password',
+      subtitle: '${locName(Api.user)}  ·  @${str(Api.user['username'])}',
+      icon: Icons.key_outlined,
+      okLabel: 'Save password',
+      onOk: () async {
+        if (oldC.text.isEmpty) {
+          setS(() => err = 'Old password'.tr);
+          return;
+        }
+        if (newC.text.length < 6) {
+          setS(() => err = 'New password (6 or more letters)'.tr);
+          return;
+        }
+        final ok = await run(() async => Api.post('/auth/password', {'oldPassword': oldC.text, 'newPassword': newC.text}));
+        if (ok && context.mounted) {
+          Navigator.of(context).pop();
+          toast('Password changed'.tr);
+        }
+      },
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        TextField(controller: oldC, obscureText: !show, decoration: InputDecoration(labelText: 'Old password'.tr, prefixIcon: const Icon(Icons.lock_outline))),
+        const SizedBox(height: 12),
+        TextField(
+          controller: newC,
+          obscureText: !show,
+          decoration: InputDecoration(
+            labelText: 'New password (6 or more letters)'.tr,
+            prefixIcon: const Icon(Icons.lock_reset),
+            errorText: err,
+            suffixIcon: IconButton(icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setS(() => show = !show)),
+          ),
+        ),
+      ]),
+    ),
   ));
 }

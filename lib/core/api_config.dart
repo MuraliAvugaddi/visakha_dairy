@@ -1,8 +1,14 @@
 // api_config.dart — THE ONE PLACE to set your server address.
-// After you host the Node.js backend (for example on Render), put its address here. No slash at the end.
+// The Node.js backend runs on Render. No slash at the end.
 class ApiConfig {
-  //static const String serverUrl = 'https://YOUR-BACKEND-NAME.onrender.com';
-  static const String serverUrl = 'http://10.160.90.33:3000';
+  // Render (online) — works from any phone, on any network
+  static const String serverUrl =
+      'https://visakha-dairy-backend-e54q.onrender.com';
+
+  // Your own computer (only for testing on the same Wi-Fi). To use it, put // before the line above
+  // and remove the // below:
+  // static const String serverUrl = 'http://10.160.90.33:3000';
+
   static String get baseUrl => '$serverUrl/api';
 }
 

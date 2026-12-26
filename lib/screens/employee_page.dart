@@ -135,7 +135,7 @@ class _EmployeePageState extends State<EmployeePage> {
   void _list(Map<String, dynamic> u, Map<String, dynamic> area, String status) {
     final role = str(u['role']);
     final base = role == 'buyer' ? {'buyerId': str(u['id'])} : {(role == 'bcc_head' ? 'bccId' : 'unitId'): str(area['id'])};
-    Get.to(() => FarmerListPage(title: status.isEmpty ? locName(u) : '${locName(u)} · ${statusText(status).tr}', base: base, status: status));
+    Get.to(() => FarmerListPage(title: status.isEmpty ? locName(u) : '${locName(u)} · ${statusText(status).tr}', base: base, status: status))?.then((_) => c.reload(silent: true));
   }
 
   bool _canOpen(String type) {
@@ -230,7 +230,8 @@ class _EmployeePageState extends State<EmployeePage> {
                       padding: const EdgeInsets.fromLTRB(2, 22, 0, 8),
                       child: Text('Farmers'.tr, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Brand.ink)),
                     ),
-                    FarmersBlock({'buyerId': str(u['id'])}),
+                    // the key changes when his numbers change (e.g. after "Hand over"), so the list loads again
+                    FarmersBlock({'buyerId': str(u['id'])}, key: ValueKey('farmers-${str(u['id'])}-$counts')),
                   ],
                   const SizedBox(height: 40),
                 ]),
@@ -282,20 +283,37 @@ class _EmployeePageState extends State<EmployeePage> {
 
 Future<bool> passwordDialog(Map<String, dynamic> u) async {
   final pw = TextEditingController();
-  final r = await Get.dialog<bool>(Builder(builder: (context) => AlertDialog(
-    title: Text('${'Set new password'.tr}: ${locName(u)}'),
-    content: TextField(controller: pw, decoration: InputDecoration(labelText: 'New password (6 or more letters)'.tr)),
-    actions: [
-      TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
-      FilledButton(
-        onPressed: () async {
-          // Navigator.pop closes THIS dialog even if a message (snackbar) is showing; Get.back() would close the message instead
-          if (await run(() async => Api.put('${Endpoints.users}/${str(u['id'])}', {'password': pw.text})) && context.mounted) Navigator.of(context).pop(true);
+  var show = true; // a boss sets it for someone else, so show what is typed
+  String? err;
+  final r = await Get.dialog<bool>(StatefulBuilder(
+    builder: (context, setS) => AppDialog(
+      title: 'Set new password',
+      subtitle: '${locName(u)}  ·  @${str(u['username'])}',
+      icon: Icons.key_outlined,
+      okLabel: 'Save password',
+      onOk: () async {
+        if (pw.text.length < 6) {
+          setS(() => err = 'Password (6 or more letters)'.tr);
+          return;
+        }
+        if (await run(() async => Api.put('${Endpoints.users}/${str(u['id'])}', {'password': pw.text})) && context.mounted) Navigator.of(context).pop(true);
+      },
+      child: TextField(
+        controller: pw,
+        autofocus: true,
+        obscureText: !show,
+        onChanged: (_) {
+          if (err != null) setS(() => err = null);
         },
-        child: Text('Save'.tr),
+        decoration: InputDecoration(
+          labelText: 'New password (6 or more letters)'.tr,
+          errorText: err,
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setS(() => show = !show)),
+        ),
       ),
-    ],
-  )));
+    ),
+  ));
   return r == true;
 }
 
@@ -303,40 +321,34 @@ Future<bool> editEmployeeDialog(Map<String, dynamic> u) async {
   final en = TextEditingController(text: str(u['name'])), te = TextEditingController(text: str(u['nameTe']));
   final age = TextEditingController(text: str(u['age']) == 'null' ? '' : str(u['age'])), mobile = TextEditingController(text: str(u['mobile']));
   final formKey = GlobalKey<FormState>();
-  final r = await Get.dialog<bool>(Builder(builder: (context) => AlertDialog(
-    title: Text('Edit details'.tr),
-    content: SizedBox(
-      width: 420,
-      child: SingleChildScrollView(
-        child: Form(
-          key: formKey,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            NameBox(en: en, te: te, label: 'Name', validator: (v) => (v == null || v.trim().isEmpty) ? 'Required'.tr : null),
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: TextFormField(controller: age, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: InputDecoration(labelText: 'Age'.tr))),
-              const SizedBox(width: 10),
-              Expanded(flex: 2, child: TextFormField(controller: mobile, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: InputDecoration(labelText: 'Mobile number'.tr))),
-            ]),
+  final r = await Get.dialog<bool>(Builder(
+    builder: (context) => AppDialog(
+      title: 'Edit details',
+      subtitle: '${roleLabel(u['role'])}  ·  @${str(u['username'])}',
+      icon: Icons.edit_outlined,
+      okLabel: 'Save changes',
+      onOk: () async {
+        if (!formKey.currentState!.validate()) return;
+        final body = {'name': en.text.trim(), 'nameTe': te.text.trim(), 'age': age.text.trim(), 'mobile': mobile.text.trim()};
+        if (await run(() async => Api.put('${Endpoints.users}/${str(u['id'])}', body)) && context.mounted) {
+          Navigator.of(context).pop(true);
+          toast('Saved'.tr);
+        }
+      },
+      child: Form(
+        key: formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          NameBox(en: en, te: te, label: 'Name', validator: (v) => (v == null || v.trim().isEmpty) ? 'Required'.tr : null),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: TextFormField(controller: age, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: InputDecoration(labelText: 'Age'.tr))),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: TextFormField(controller: mobile, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: InputDecoration(labelText: 'Mobile number'.tr, prefixIcon: const Icon(Icons.call_outlined)))),
           ]),
-        ),
+        ]),
       ),
     ),
-    actions: [
-      TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
-      FilledButton(
-        onPressed: () async {
-          if (!formKey.currentState!.validate()) return;
-          final body = {'name': en.text.trim(), 'nameTe': te.text.trim(), 'age': age.text.trim(), 'mobile': mobile.text.trim()};
-          if (await run(() async => Api.put('${Endpoints.users}/${str(u['id'])}', body))) {
-            if (context.mounted) Navigator.of(context).pop(true); // close first, then the message
-            toast('Saved'.tr);
-          }
-        },
-        child: Text('Save'.tr),
-      ),
-    ],
-  )));
+  ));
   return r == true;
 }
 
@@ -352,13 +364,7 @@ Future<bool> handoverDialog(Map<String, dynamic> u) async {
     toast('There is no other buyer in this village'.tr, error: true);
     return false;
   }
-  final pick = await Get.dialog<Map<String, dynamic>>(AlertDialog(
-    title: Text('Give all farmers to:'.tr),
-    content: Column(mainAxisSize: MainAxisSize.min, children: [
-      for (final b in others) ListTile(leading: const Icon(Icons.person), title: Text(locName(b), style: const TextStyle(fontSize: 17)), onTap: () => Get.back(result: b)),
-    ]),
-    actions: [TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr))],
-  ));
+  final pick = await pickOne('Give all farmers to:', others, subtitle: '${locName(u)} · ${intOf(asMap(u['counts'])['total'])} ${'farmers'.tr}', line2: (b) => str(b['mobile']));
   if (pick == null) return false;
   if (!await confirm('Hand over all farmers', 'All farmers of this buyer will move to the buyer you chose. Continue?', danger: true)) return false;
   var moved = 0;

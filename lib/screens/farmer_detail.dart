@@ -71,27 +71,43 @@ class _Body extends StatelessWidget {
     String reason = '';
     final note = TextEditingController();
     final go = await Get.dialog<bool>(StatefulBuilder(
-      builder: (context, setS) => AlertDialog(
-        title: Text('Why is he stopping?'.tr),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              for (final e in dropoutReasons.entries)
-                ListTile(
-                  dense: true,
-                  title: Text(e.value.tr, style: TextStyle(fontSize: 16, fontWeight: reason == e.key ? FontWeight.w800 : FontWeight.w500)),
-                  trailing: reason == e.key ? const Icon(Icons.check_circle, color: Brand.red) : const Icon(Icons.radio_button_unchecked, color: Brand.grey),
+      builder: (context, setS) => AppDialog(
+        title: 'Why is he stopping?',
+        subtitle: '${locName(f)}  ·  ${str(f['pdNumber'])}',
+        icon: Icons.person_off_outlined,
+        color: Brand.red,
+        okLabel: 'Send to BCC head',
+        okEnabled: reason.isNotEmpty && (reason != 'other' || note.text.trim().isNotEmpty),
+        onOk: () => Navigator.of(context).pop(true),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          // the reasons as a short list: tap one
+          Container(
+            decoration: BoxDecoration(border: Border.all(color: Brand.line), borderRadius: BorderRadius.circular(10)),
+            child: Column(children: [
+              for (final e in dropoutReasons.entries) ...[
+                if (e.key != dropoutReasons.keys.first) const Divider(height: 1, color: Brand.line),
+                InkWell(
                   onTap: () => setS(() => reason = e.key),
+                  child: Container(
+                    color: reason == e.key ? Brand.red.withAlpha(16) : null,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                    child: Row(children: [
+                      Icon(reason == e.key ? Icons.radio_button_checked : Icons.radio_button_unchecked, size: 20, color: reason == e.key ? Brand.red : Brand.grey),
+                      const SizedBox(width: 10),
+                      Expanded(child: Text(e.value.tr, style: TextStyle(fontSize: 16, fontWeight: reason == e.key ? FontWeight.w700 : FontWeight.w500, color: Brand.ink))),
+                    ]),
+                  ),
                 ),
-              if (reason == 'other') TextField(controller: note, decoration: InputDecoration(labelText: 'Write the reason'.tr)),
+              ],
             ]),
           ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
-          FilledButton(style: FilledButton.styleFrom(backgroundColor: Brand.red), onPressed: reason.isEmpty ? null : () => Get.back(result: true), child: Text('Send to BCC head'.tr)),
-        ],
+          if (reason == 'other') ...[
+            const SizedBox(height: 12),
+            TextField(controller: note, autofocus: true, onChanged: (_) => setS(() {}), decoration: InputDecoration(labelText: 'Write the reason'.tr)),
+          ],
+          const SizedBox(height: 10),
+          Text('The BCC head will approve or reject this.'.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
+        ]),
       ),
     ));
     if (go != true) return;
@@ -111,17 +127,7 @@ class _Body extends StatelessWidget {
       toast('There is no other buyer in this village'.tr, error: true);
       return;
     }
-    final pick = await Get.dialog<Map<String, dynamic>>(AlertDialog(
-      title: Text('Move to which buyer?'.tr),
-      content: SizedBox(
-        width: 380,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          for (final b in buyers)
-            ListTile(leading: const Icon(Icons.person), title: Text(locName(b), style: const TextStyle(fontSize: 17)), subtitle: Text(str(b['mobile'])), onTap: () => Get.back(result: b)),
-        ]),
-      ),
-      actions: [TextButton(onPressed: () => Get.back(), child: Text('Cancel'.tr))],
-    ));
+    final pick = await pickOne('Move to which buyer?', buyers, subtitle: '${locName(f)}  ·  ${str(f['pdNumber'])}', line2: (b) => str(b['mobile']));
     if (pick == null) return;
     if (await run(() async => Api.post('${Endpoints.farmers}/${str(f['id'])}/transfer', {'toBuyerId': pick['id']}), done: 'Request sent to the BCC head')) c.reload(silent: true);
   }

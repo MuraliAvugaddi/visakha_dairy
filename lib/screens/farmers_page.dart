@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../controllers/data_controller.dart';
 import '../core/api.dart';
 import '../core/api_config.dart';
 import '../core/theme.dart';
@@ -12,7 +13,10 @@ import 'farmer_detail.dart';
 import 'farmer_form.dart';
 import 'photo_crop.dart' show cardPhotoRatio;
 
-class FarmersController extends GetxController {
+class FarmersController extends GetxController with ReloadWhenAppOpens {
+  @override
+  void onAppOpened() => fetch(reset: true);
+
   /// fixed filters, for example {'villageId': '...'} or {'buyerId': '...'}
   final Map<String, String> base;
   final int limit;

@@ -54,6 +54,12 @@ class Api {
     await _saveUser(asMap(r['user']));
   }
 
+  /// Asks the server who we are (checks the saved login) and keeps the fresh details.
+  static Future<void> refreshMe() async {
+    final u = asMap(await get(Endpoints.me));
+    if (u.isNotEmpty) await _saveUser(u);
+  }
+
   static Future<void> logout() async {
     token = null;
     user = {};

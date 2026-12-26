@@ -83,7 +83,7 @@ class DashController extends DataController<Map<String, dynamic>> {
 }
 
 void _list(DashController c, String status) {
-  Get.to(() => FarmerListPage(title: status.isEmpty ? 'All farmers'.tr : statusText(status).tr, base: c.filters, status: status));
+  Get.to(() => FarmerListPage(title: status.isEmpty ? 'All farmers'.tr : statusText(status).tr, base: c.filters, status: status))?.then((_) => c.reload(silent: true));
 }
 
 // ---------------------------------------------------------------------------------------------

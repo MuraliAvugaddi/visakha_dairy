@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../controllers/data_controller.dart';
 import '../core/api.dart';
 import '../core/api_config.dart';
 import '../core/theme.dart';
@@ -11,7 +12,10 @@ import '../core/widgets.dart';
 import 'employee_page.dart';
 import 'node_forms.dart';
 
-class EmployeesController extends GetxController {
+class EmployeesController extends GetxController with ReloadWhenAppOpens {
+  @override
+  void onAppOpened() => fetch();
+
   final items = <Map<String, dynamic>>[].obs;
   final role = ''.obs;
   final loading = false.obs;

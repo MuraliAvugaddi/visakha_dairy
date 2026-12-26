@@ -10,6 +10,12 @@ import '../core/widgets.dart';
 
 String? _need(String? v) => (v == null || v.trim().isEmpty) ? 'Required'.tr : null;
 
+/// A small grey heading inside a pop-up form ("PERSON", "LOGIN").
+Widget _formLabel(String t) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(t.tr.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: Brand.muted)),
+    );
+
 const _typeTitle = {
   'unit': ['Add unit', 'Edit unit'],
   'bcc': ['Add BCC', 'Edit BCC'],
@@ -29,66 +35,60 @@ Future<bool> nodeDialog({required String type, Map<String, dynamic>? item, Strin
   final formKey = GlobalKey<FormState>();
   final title = (_typeTitle[type] ?? _typeTitle['unit']!)[editing ? 1 : 0];
 
+  final icon = {'unit': Icons.apartment, 'bcc': Icons.account_tree_outlined, 'village': Icons.home_work_outlined}[type] ?? Icons.apartment;
+
   final done = await Get.dialog<bool>(StatefulBuilder(
     builder: (context, setS) {
       final c = code.text.trim().isEmpty ? '?' : code.text.trim();
-      return AlertDialog(
-        title: Text(title.tr),
-        content: SizedBox(
-          width: 420,
-          child: SingleChildScrollView(
-            child: Form(
-              key: formKey,
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                NameBox(en: en, te: te, label: 'Name', validator: _need),
-                const SizedBox(height: 14),
-                TextFormField(
-                  controller: code,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
-                  onChanged: (_) => setS(() {}),
-                  validator: _need,
-                  style: const TextStyle(fontSize: 18),
-                  decoration: InputDecoration(labelText: 'Code (numbers only)'.tr, prefixIcon: const Icon(Icons.pin_outlined)),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${'PD number example'.tr}: PD$prefixHead$c${type == 'village' ? '001' : '...'}',
-                    style: const TextStyle(color: Brand.muted, fontSize: 14, fontWeight: FontWeight.w600),
-                  ),
-                ),
+      return AppDialog(
+        title: title,
+        subtitle: editing ? locName(item) : null,
+        icon: icon,
+        okLabel: editing ? 'Save changes' : 'Save',
+        onOk: () async {
+          if (!formKey.currentState!.validate()) return;
+          if (editing && code.text.trim() != oldCode) {
+            final sure = await confirm('Change the code?', 'All farmer PD numbers below this will change to the new code. Cards that were already printed will show the old number. Continue?', danger: true);
+            if (!sure) return;
+          }
+          var msg = 'Saved';
+          final ok = await run(() async {
+            final body = {...extra, 'name': en.text.trim(), 'nameTe': te.text.trim(), 'code': code.text.trim()};
+            final r = asMap(editing ? await Api.put('$path/${str(item!['id'])}', body) : await Api.post(path, body));
+            final n = intOf(r['farmersRenumbered']);
+            if (n > 0) msg = '$n ${'farmer numbers were changed'.tr}';
+          });
+          if (ok && context.mounted) {
+            Navigator.of(context).pop(true); // the page behind reloads by itself
+            toast(msg.tr);
+          }
+        },
+        child: Form(
+          key: formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            NameBox(en: en, te: te, label: 'Name', validator: _need),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: code,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(4)],
+              onChanged: (_) => setS(() {}),
+              validator: _need,
+              style: const TextStyle(fontSize: 18),
+              decoration: InputDecoration(labelText: 'Code (numbers only)'.tr, prefixIcon: const Icon(Icons.pin_outlined)),
+            ),
+            const SizedBox(height: 10),
+            // what the farmers' numbers will look like
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(color: Brand.bg, borderRadius: BorderRadius.circular(8)),
+              child: Row(children: [
+                Text('${'PD number example'.tr}:  ', style: const TextStyle(color: Brand.muted, fontSize: 14)),
+                Expanded(child: Text('PD$prefixHead$c${type == 'village' ? '001' : '…'}', style: const TextStyle(color: Brand.blue, fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 0.5))),
               ]),
             ),
-          ),
+          ]),
         ),
-        actions: [
-          TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
-          FilledButton(
-            onPressed: () async {
-              if (!formKey.currentState!.validate()) return;
-              if (editing && code.text.trim() != oldCode) {
-                final sure = await confirm('Change the code?', 'All farmer PD numbers below this will change to the new code. Cards that were already printed will show the old number. Continue?', danger: true);
-                if (!sure) return;
-              }
-              var msg = 'Saved';
-              final ok = await run(() async {
-                final body = {...extra, 'name': en.text.trim(), 'nameTe': te.text.trim(), 'code': code.text.trim()};
-                final r = asMap(editing ? await Api.put('$path/${str(item!['id'])}', body) : await Api.post(path, body));
-                final n = intOf(r['farmersRenumbered']);
-                if (n > 0) msg = '$n ${'farmer numbers were changed'.tr}';
-              });
-              if (ok) {
-                // close the dialog FIRST, then show the message. (Get.back() closes an open snackbar instead of
-                // the dialog, so the old order left the dialog open and the list never reloaded.)
-                if (context.mounted) Navigator.of(context).pop(true);
-                toast(msg.tr);
-              }
-            },
-            child: Text('Save'.tr),
-          ),
-        ],
       );
     },
   ));
@@ -117,65 +117,64 @@ Future<bool> addEmployeeDialog({required String role, required String targetId, 
     final s = en.text.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     if (s.isNotEmpty || en.text.isEmpty) username.text = s;
   });
-  final done = await Get.dialog<bool>(Builder(builder: (context) => AlertDialog(
-    title: Text('Add login'.tr),
-    content: SizedBox(
-      width: 420,
-      child: SingleChildScrollView(
-        child: Form(
-          key: formKey,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Panel(
-              color: Brand.blueSoft,
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                const Icon(Icons.badge_outlined, color: Brand.blue),
-                const SizedBox(width: 10),
-                Expanded(child: Text('${roleLabel(role)}  ·  $areaName', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Brand.blue))),
-              ]),
-            ),
-            const SizedBox(height: 14),
-            NameBox(en: en, te: te, label: 'Name', validator: _need),
-            const SizedBox(height: 12),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: TextFormField(controller: age, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: InputDecoration(labelText: 'Age'.tr))),
-              const SizedBox(width: 10),
-              Expanded(flex: 2, child: TextFormField(controller: mobile, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: InputDecoration(labelText: 'Mobile number'.tr))),
-            ]),
-            const SizedBox(height: 12),
-            TextFormField(controller: username, onChanged: (_) => userTouched = true, validator: _need, decoration: InputDecoration(labelText: 'Username'.tr, helperText: 'small letters and numbers'.tr)),
-            const SizedBox(height: 12),
-            TextFormField(controller: pw, validator: (v) => (v == null || v.length < 6) ? 'Password (6 or more letters)'.tr : null, decoration: InputDecoration(labelText: 'Password (6 or more letters)'.tr)),
+  var showPw = false;
+  final done = await Get.dialog<bool>(StatefulBuilder(
+    builder: (context, setS) => AppDialog(
+      title: role == 'buyer' ? 'Add buyer' : 'Add login',
+      subtitle: '${roleLabel(role)}  ·  $areaName',
+      icon: Icons.person_add_alt_1,
+      color: Brand.green,
+      okLabel: 'Create login',
+      onOk: () async {
+        if (!formKey.currentState!.validate()) return;
+        final body = {
+          'role': role,
+          'name': en.text.trim(),
+          'nameTe': te.text.trim(),
+          'age': age.text.trim(),
+          'mobile': mobile.text.trim(),
+          'username': username.text.trim(),
+          'password': pw.text,
+          if (role == 'unit_head') 'unitId': targetId,
+          if (role == 'bcc_head') 'bccId': targetId,
+          if (role == 'buyer') 'villageId': targetId,
+        };
+        if (await run(() async => Api.post(Endpoints.users, body)) && context.mounted) {
+          Navigator.of(context).pop(true);
+          toast('Login created'.tr);
+        }
+      },
+      child: Form(
+        key: formKey,
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          _formLabel('Person'),
+          NameBox(en: en, te: te, label: 'Name', validator: _need),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: TextFormField(controller: age, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(2)], decoration: InputDecoration(labelText: 'Age'.tr))),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: TextFormField(controller: mobile, keyboardType: TextInputType.phone, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)], decoration: InputDecoration(labelText: 'Mobile number'.tr, prefixIcon: const Icon(Icons.call_outlined)))),
           ]),
-        ),
+          const SizedBox(height: 16),
+          _formLabel('Login'),
+          TextFormField(controller: username, onChanged: (_) => userTouched = true, validator: _need, decoration: InputDecoration(labelText: 'Username'.tr, helperText: 'small letters and numbers'.tr, prefixIcon: const Icon(Icons.alternate_email))),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: pw,
+            obscureText: !showPw,
+            validator: (v) => (v == null || v.length < 6) ? 'Password (6 or more letters)'.tr : null,
+            decoration: InputDecoration(
+              labelText: 'Password (6 or more letters)'.tr,
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(icon: Icon(showPw ? Icons.visibility_off_outlined : Icons.visibility_outlined), onPressed: () => setS(() => showPw = !showPw)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text('Tell this username and password to the person. They can change the password later.'.tr, style: const TextStyle(fontSize: 13, color: Brand.muted)),
+        ]),
       ),
     ),
-    actions: [
-      TextButton(onPressed: () => Get.back(result: false), child: Text('Cancel'.tr)),
-      FilledButton(
-        onPressed: () async {
-          if (!formKey.currentState!.validate()) return;
-          final body = {
-            'role': role,
-            'name': en.text.trim(),
-            'nameTe': te.text.trim(),
-            'age': age.text.trim(),
-            'mobile': mobile.text.trim(),
-            'username': username.text.trim(),
-            'password': pw.text,
-            if (role == 'unit_head') 'unitId': targetId,
-            if (role == 'bcc_head') 'bccId': targetId,
-            if (role == 'buyer') 'villageId': targetId,
-          };
-          if (await run(() async => Api.post(Endpoints.users, body))) {
-            if (context.mounted) Navigator.of(context).pop(true); // close first, then the message
-            toast('Login created'.tr);
-          }
-        },
-        child: Text('Save'.tr),
-      ),
-    ],
-  )));
+  ));
   return done == true;
 }
 
@@ -214,16 +213,15 @@ Future<bool> addEmployeeWizard() async {
       final targets = role == 'unit_head' ? units : (role == 'bcc_head' ? bccs : vils);
       if (!targets.any((t) => str(t['id']) == targetId)) targetId = targets.isEmpty ? '' : str(targets.first['id']);
       final label = role == 'unit_head' ? 'Unit' : (role == 'bcc_head' ? 'BCC' : 'Village');
-      return AlertDialog(
-        titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 4),
-        title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Step 1 of 2'.tr, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Brand.muted)),
-          Text('Add login'.tr, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-        ]),
-        content: SizedBox(
-          width: 460,
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      return AppDialog(
+        title: 'Add login',
+        subtitle: 'Step 1 of 2'.tr,
+        icon: Icons.person_add_alt_1,
+        color: Brand.green,
+        okLabel: 'Next',
+        okEnabled: targetId.isNotEmpty,
+        onOk: () => Navigator.of(context).pop({'role': role, 'target': targetId}),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               if (roles.length > 1) ...[
                 Text('Who is this person?'.tr, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Brand.muted)),
                 const SizedBox(height: 6),
@@ -267,12 +265,6 @@ Future<bool> addEmployeeWizard() async {
               if (targets.isEmpty)
                 Padding(padding: const EdgeInsets.only(top: 10), child: Text('First create it in Structure, then choose it here'.tr, style: const TextStyle(color: Brand.red))),
             ]),
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text('Cancel'.tr)),
-          FilledButton(onPressed: targetId.isEmpty ? null : () => Navigator.of(context).pop({'role': role, 'target': targetId}), child: Text('Next'.tr)),
-        ],
       );
     },
   ));

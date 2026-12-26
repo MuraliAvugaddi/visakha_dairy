@@ -384,14 +384,15 @@ class _NodePageState extends State<NodePage> {
     );
   }
 
-  void _openList(Map<String, dynamic> d, String status) {
+  Future<void> _openList(Map<String, dynamic> d, String status) async {
     final title = status.isEmpty
         ? locName(d)
         : '${locName(d)} · ${statusText(status).tr}';
-    Get.to(() => FarmerListPage(
+    await Get.to(() => FarmerListPage(
         title: title,
         base: _excelFilter(widget.type, widget.id),
         status: status));
+    c.reload(silent: true); // a farmer may have changed while the list was open
   }
 
   void _open(String kidType, Map<String, dynamic> k,
@@ -780,9 +781,11 @@ class _NodePageState extends State<NodePage> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onSelected: (v) async {
         if (v == 'open') _open(kidType, k, reload);
-        if (v == 'list')
-          Get.to(() => FarmerListPage(
+        if (v == 'list') {
+          await Get.to(() => FarmerListPage(
               title: locName(k), base: _excelFilter(kidType, str(k['id']))));
+          reload();
+        }
         if (v == 'edit' &&
             await nodeDialog(
                 type: kidType,
