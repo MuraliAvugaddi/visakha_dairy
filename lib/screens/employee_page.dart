@@ -361,12 +361,12 @@ Future<bool> handoverDialog(Map<String, dynamic> u) async {
     return false;
   }
   if (others.isEmpty) {
-    toast('There is no other buyer in this village'.tr, error: true);
+    toast('There is no other PC in this village'.tr, error: true);
     return false;
   }
   final pick = await pickOne('Give all farmers to:', others, subtitle: '${locName(u)} · ${intOf(asMap(u['counts'])['total'])} ${'farmers'.tr}', line2: (b) => str(b['mobile']));
   if (pick == null) return false;
-  if (!await confirm('Hand over all farmers', 'All farmers of this buyer will move to the buyer you chose. Continue?', danger: true)) return false;
+  if (!await confirm('Hand over all farmers', 'All farmers of this PC will move to the PC you chose. Continue?', danger: true)) return false;
   var moved = 0;
   final ok = await run(() async {
     final r = asMap(await Api.post('${Endpoints.users}/${str(u['id'])}/handover', {'toBuyerId': pick['id']}));

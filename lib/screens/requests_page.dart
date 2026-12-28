@@ -54,7 +54,7 @@ class RequestsPage extends StatelessWidget {
               Text((Api.isBoss ? 'Approvals' : 'Requests').tr, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Brand.ink)),
               const SizedBox(height: 2),
               Text(
-                (Api.isBoss ? 'Dropout and transfer requests from the village buyers.' : 'Your dropout and transfer requests to the BCC head.').tr,
+                (Api.isBoss ? 'Dropout and transfer requests from the PCs.' : 'Your dropout and transfer requests to the BCC head.').tr,
                 style: const TextStyle(fontSize: 14, color: Brand.muted),
               ),
               const SizedBox(height: 14),
@@ -74,7 +74,7 @@ class RequestsPage extends StatelessWidget {
                           Text((c.done.value ? 'Nothing here yet' : 'No requests are waiting').tr, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Brand.ink)),
                           const SizedBox(height: 4),
                           Text(
-                            (c.done.value ? 'Approved and rejected requests will be listed here.' : 'When a buyer asks to stop a farmer or move him to another buyer, it shows here.').tr,
+                            (c.done.value ? 'Approved and rejected requests will be listed here.' : 'When a PC asks to stop a farmer or move him to another PC, it shows here.').tr,
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontSize: 14, color: Brand.muted),
                           ),

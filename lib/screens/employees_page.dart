@@ -86,7 +86,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
   @override
   Widget build(BuildContext context) {
     final roles = ['', ...rolesICanMake()];
-    final groupTitle = {'unit_head': 'Unit heads', 'bcc_head': 'BCC heads', 'buyer': 'Village buyers'};
+    final groupTitle = {'unit_head': 'Unit heads', 'bcc_head': 'BCC heads', 'buyer': 'PCs'};
     return RefreshIndicator(
       onRefresh: c.fetch,
       child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 40), children: [
@@ -147,7 +147,7 @@ class _EmployeesPageState extends State<EmployeesPage> {
                       child: Text((c.search.text.trim().isEmpty ? 'No employees yet' : 'Nothing found').tr, textAlign: TextAlign.center, style: const TextStyle(color: Brand.muted, fontSize: 15)),
                     );
                   }
-                  // "All": grouped under small headings (Unit heads / BCC heads / Village buyers)
+                  // "All": grouped under small headings (Unit heads / BCC heads / PCs)
                   final groups = c.role.value.isEmpty ? ['unit_head', 'bcc_head', 'buyer'] : [c.role.value];
                   final out = <Widget>[];
                   for (final g in groups) {

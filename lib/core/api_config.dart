@@ -7,7 +7,7 @@ class ApiConfig {
 
   // Your own computer (only for testing on the same Wi-Fi). To use it, put // before the line above
   // and remove the // below:
-  // static const String serverUrl = 'http://10.160.90.33:3000';
+ // static const String serverUrl = 'http://192.168.31.90:3000';
 
   static String get baseUrl => '$serverUrl/api';
 }
@@ -22,6 +22,7 @@ class Endpoints {
   static const users = '/users';
   static const farmers = '/farmers';
   static const requests = '/requests';
+  static const staff = '/staff';
   static const summary = '/reports/summary';
   static const dlToken = '/dl-token';
 }

@@ -621,3 +621,12 @@ Future<void> downloadExcel(Map<String, String> filters, String label) async {
     await downloadFile(url, 'Visakha-Dairy-${safe.isEmpty ? 'All' : safe}.xlsx');
   });
 }
+
+/// All farmer cards of a village (or BCC / unit) in ONE PDF file, one card per page.
+Future<void> downloadCards(Map<String, String> filters, String label) async {
+  final safe = label.replaceAll(RegExp(r'[^A-Za-z0-9]+'), '-').replaceAll(RegExp(r'^-+|-+$'), '');
+  await run(() async {
+    final url = await Api.downloadLink('/cards.pdf', filters);
+    await downloadFile(url, 'Sukhibhava-Cards-${safe.isEmpty ? 'All' : safe}.pdf');
+  }, done: 'Cards are ready');
+}

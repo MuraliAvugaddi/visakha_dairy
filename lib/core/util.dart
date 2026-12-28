@@ -28,5 +28,5 @@ String locName(dynamic m) {
 String codeChain(Map<String, dynamic> f) =>
     [asMap(f['unit'])['code'], asMap(f['bcc'])['code'], asMap(f['village'])['code']].where((e) => e != null).join(' / ');
 
-const roleKeys = {'superadmin': 'Super Admin', 'unit_head': 'Unit head', 'bcc_head': 'BCC head', 'buyer': 'Village buyer'};
+const roleKeys = {'superadmin': 'Super Admin', 'unit_head': 'Unit head', 'bcc_head': 'BCC head', 'buyer': 'PC'};
 String roleLabel(dynamic r) => (roleKeys[str(r)] ?? str(r)).tr;

@@ -124,10 +124,10 @@ class _Body extends StatelessWidget {
       return;
     }
     if (buyers.isEmpty) {
-      toast('There is no other buyer in this village'.tr, error: true);
+      toast('There is no other PC in this village'.tr, error: true);
       return;
     }
-    final pick = await pickOne('Move to which buyer?', buyers, subtitle: '${locName(f)}  ·  ${str(f['pdNumber'])}', line2: (b) => str(b['mobile']));
+    final pick = await pickOne('Move to which PC?', buyers, subtitle: '${locName(f)}  ·  ${str(f['pdNumber'])}', line2: (b) => str(b['mobile']));
     if (pick == null) return;
     if (await run(() async => Api.post('${Endpoints.farmers}/${str(f['id'])}/transfer', {'toBuyerId': pick['id']}), done: 'Request sent to the BCC head')) c.reload(silent: true);
   }
@@ -204,13 +204,13 @@ class _Body extends StatelessWidget {
         const Divider(height: 1, color: Brand.line),
         const SizedBox(height: 4),
         Wrap(spacing: 2, children: [
-          _link('Download card (PDF)', Icons.picture_as_pdf_outlined, _card),
+          if (Api.isBoss) _link('Download card (PDF)', Icons.picture_as_pdf_outlined, _card),
           if (mine && status != 'dropout')
             _link('Edit details', Icons.edit_outlined, () async {
               await Get.to(() => FarmerFormPage(farmer: f));
               c.reload(silent: true);
             }),
-          if (mine && status != 'dropout' && !waiting) _link('Move to another buyer', Icons.swap_horiz, _transfer),
+          if (mine && status != 'dropout' && !waiting) _link('Move to another PC', Icons.swap_horiz, _transfer),
           if (mine && status != 'dropout' && !waiting) _link('Stop (Dropout)', Icons.person_off_outlined, _dropout, color: Brand.red),
           if (Api.role == 'bcc_head' && status == 'dropout') _link('Bring back', Icons.undo, _bringBack, color: Brand.green),
         ]),
@@ -257,7 +257,7 @@ class _Body extends StatelessWidget {
       ['Date of birth', f['dob'] == null ? '' : fmtDay(f['dob'])],
       ['Aadhaar', str(f['aadhaar'])],
       ['Address', str(f['address'])],
-      ['Buyer', locName(f['buyer'])],
+      ['PC', locName(f['buyer'])],
       ['Unit / BCC / Village', codeChain(f)],
       ['Joined', fmtDay(f['joinedAt'])],
       if (intOf(f['transfers']) > 0) ['Transfers', str(f['transfers'])],
@@ -273,9 +273,17 @@ class _Body extends StatelessWidget {
     final sp = asMap(f['spouse']);
     final kids = asList(f['children']);
     final rows = <List<String>>[
-      ['Farmer', locName(f), str(f['age']), str(f['aadhaar'])],
-      if (str(sp['name']).isNotEmpty) ['Wife / Husband', locName(sp), str(sp['age']), str(sp['aadhaar'])],
-      for (var i = 0; i < kids.length; i++) ['${'Child'.tr} ${i + 1}', locName(kids[i]), str(kids[i]['age']), ''],
+      ['Farmer', locName(f), str(f['age']), str(f['aadhaar']), ''],
+      if (str(sp['name']).isNotEmpty) ['Wife / Husband', locName(sp), str(sp['age']), str(sp['aadhaar']), ''],
+      // the 5th item is a small extra line under a child: date of birth
+      for (var i = 0; i < kids.length; i++)
+        [
+          '${'Child'.tr} ${i + 1}',
+          locName(kids[i]),
+          str(kids[i]['age']),
+          str(kids[i]['aadhaar']),
+          kids[i]['dob'] == null ? '' : '${'Date of birth'.tr}: ${fmtDay(kids[i]['dob'])}',
+        ],
     ];
     const head = TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Brand.muted, letterSpacing: 0.4);
     String v(String s) => s.isEmpty || s == 'null' ? '—' : s;
@@ -297,11 +305,14 @@ class _Body extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
               decoration: const BoxDecoration(border: Border(top: BorderSide(color: Brand.line))),
-              child: Row(children: [
-                Expanded(flex: 3, child: Text(r[0].tr, style: const TextStyle(fontSize: 14, color: Brand.muted))),
-                Expanded(flex: 4, child: Text(v(r[1]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
-                Expanded(flex: 2, child: Text(v(r[2]), style: const TextStyle(fontSize: 15))),
-                Expanded(flex: 4, child: Text(v(r[3]), style: const TextStyle(fontSize: 14, color: Brand.ink))),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(flex: 3, child: Text(r[0].tr, style: const TextStyle(fontSize: 14, color: Brand.muted))),
+                  Expanded(flex: 4, child: Text(v(r[1]), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+                  Expanded(flex: 2, child: Text(v(r[2]), style: const TextStyle(fontSize: 15))),
+                  Expanded(flex: 4, child: Text(v(r[3]), style: const TextStyle(fontSize: 14, color: Brand.ink))),
+                ]),
+                if (r[4].isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(r[4], style: const TextStyle(fontSize: 12.5, color: Brand.muted))),
               ]),
             ),
         ]),

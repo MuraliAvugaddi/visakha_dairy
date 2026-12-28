@@ -145,7 +145,7 @@ String _levelTitle(String level) {
     case 'villageId':
       return 'By village';
     default:
-      return 'By buyer';
+      return 'By PC';
   }
 }
 

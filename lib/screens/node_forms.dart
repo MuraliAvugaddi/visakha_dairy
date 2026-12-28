@@ -120,7 +120,7 @@ Future<bool> addEmployeeDialog({required String role, required String targetId, 
   var showPw = false;
   final done = await Get.dialog<bool>(StatefulBuilder(
     builder: (context, setS) => AppDialog(
-      title: role == 'buyer' ? 'Add buyer' : 'Add login',
+      title: role == 'buyer' ? 'Add PC' : 'Add login',
       subtitle: '${roleLabel(role)}  ·  $areaName',
       icon: Icons.person_add_alt_1,
       color: Brand.green,

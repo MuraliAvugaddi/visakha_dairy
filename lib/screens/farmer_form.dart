@@ -15,6 +15,8 @@ import 'photo_crop.dart';
 class _Kid {
   final name = TextEditingController();
   final age = TextEditingController();
+  final aadhaar = TextEditingController();
+  DateTime? dob;
 }
 
 class FarmerFormPage extends StatefulWidget {
@@ -61,6 +63,8 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
         final k = _Kid();
         k.name.text = str(c['name']);
         k.age.text = str(c['age']);
+        k.aadhaar.text = str(c['aadhaar']);
+        k.dob = c['dob'] == null ? null : DateTime.tryParse(str(c['dob']))?.toLocal();
         kids.add(k);
       }
       photoId = str(f['photoId']);
@@ -101,6 +105,19 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
     });
   }
 
+  // child's date of birth: also fills the child's age
+  Future<void> _pickKidDob(_Kid k) async {
+    final now = DateTime.now();
+    final d = await showDatePicker(context: context, initialDate: k.dob ?? DateTime(now.year - 10), firstDate: DateTime(1950), lastDate: now);
+    if (d == null) return;
+    setState(() {
+      k.dob = d;
+      var a = now.year - d.year;
+      if (now.month < d.month || (now.month == d.month && now.day < d.day)) a--;
+      k.age.text = '$a';
+    });
+  }
+
   String? _need(String? v) => (v == null || v.trim().isEmpty) ? 'Required'.tr : null;
   String? _aad(String? v, {bool required = false}) {
     final s = (v ?? '').replaceAll(RegExp(r'\D'), '');
@@ -129,7 +146,7 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
       'aadhaar': aadhaar.text.trim(),
       'address': address.text.trim(),
       'spouse': {'name': sName.text.trim(), 'nameTe': sNameTe.text.trim(), 'age': sAge.text.trim(), 'aadhaar': sAadhaar.text.trim()},
-      'children': [for (final k in kids) if (k.name.text.trim().isNotEmpty) {'name': k.name.text.trim(), 'age': k.age.text.trim()}],
+      'children': [for (final k in kids) if (k.name.text.trim().isNotEmpty) {'name': k.name.text.trim(), 'age': k.age.text.trim(), 'dob': k.dob?.toIso8601String(), 'aadhaar': k.aadhaar.text.trim()}],
     };
     final wasNew = !editing;
     final ok = await run(() async {
@@ -220,13 +237,27 @@ class _FarmerFormPageState extends State<FarmerFormPage> {
               Panel(
                 child: Column(children: [
                   for (var i = 0; i < kids.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Expanded(flex: 3, child: _text(kids[i].name, 'Child name')),
-                        const SizedBox(width: 8),
-                        Expanded(flex: 2, child: _num(kids[i].age, 'Age', 3)),
-                        IconButton(onPressed: () => setState(() => kids.removeAt(i)), icon: const Icon(Icons.delete_outline, color: Brand.red)),
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 14),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: Brand.blueSoft, borderRadius: BorderRadius.circular(12)),
+                      child: Column(children: [
+                        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Expanded(flex: 3, child: _text(kids[i].name, 'Child name')),
+                          const SizedBox(width: 8),
+                          Expanded(flex: 2, child: _num(kids[i].age, 'Age', 3)),
+                          IconButton(onPressed: () => setState(() => kids.removeAt(i)), icon: const Icon(Icons.delete_outline, color: Brand.red)),
+                        ]),
+                        _gap(),
+                        InkWell(
+                          onTap: () => _pickKidDob(kids[i]),
+                          child: InputDecorator(
+                            decoration: InputDecoration(labelText: 'Child date of birth'.tr, prefixIcon: const Icon(Icons.calendar_month)),
+                            child: Text(kids[i].dob == null ? '-' : fmtDay(kids[i].dob!.toIso8601String()), style: const TextStyle(fontSize: 17)),
+                          ),
+                        ),
+                        _gap(),
+                        _num(kids[i].aadhaar, 'Child Aadhaar number', 12, validator: _aad, icon: Icons.badge_outlined),
                       ]),
                     ),
                   OutlinedButton.icon(onPressed: () => setState(() => kids.add(_Kid())), icon: const Icon(Icons.add), label: Text('Add child'.tr)),

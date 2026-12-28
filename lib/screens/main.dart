@@ -9,7 +9,6 @@ import 'package:visakha_dairy/core/theme.dart';
 import 'package:visakha_dairy/screens/login_screen.dart';
 import 'package:visakha_dairy/screens/shell.dart';
 import 'package:visakha_dairy/screens/splash_screen.dart';
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Api.init(); // loads the saved login

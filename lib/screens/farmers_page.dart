@@ -166,6 +166,12 @@ class _FarmersPageState extends State<FarmersPage> {
                     ]))),
               ),
               if (Api.isBuyer)
+                IconButton(
+                  tooltip: 'Download Excel'.tr,
+                  onPressed: () => downloadExcel(<String, String>{}, 'Farmers'),
+                  icon: const Icon(Icons.file_download_outlined, color: Brand.blue),
+                ),
+              if (Api.isBuyer)
                 FilledButton.icon(
                   onPressed: () async {
                     await Get.to(() => const FarmerFormPage());
@@ -321,7 +327,7 @@ class FarmerIdCard extends StatelessWidget {
             if (Api.isBoss || waiting) ...[
               const SizedBox(height: 4),
               Row(children: [
-                if (Api.isBoss) Expanded(child: Text('${'Buyer'.tr}: ${locName(f['buyer'])}', style: const TextStyle(fontSize: 12.5, color: Brand.muted), overflow: TextOverflow.ellipsis)) else const Spacer(),
+                if (Api.isBoss) Expanded(child: Text('${'PC'.tr}: ${locName(f['buyer'])}', style: const TextStyle(fontSize: 12.5, color: Brand.muted), overflow: TextOverflow.ellipsis)) else const Spacer(),
                 if (waiting) Text('Waiting'.tr, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Brand.amber)),
               ]),
             ],

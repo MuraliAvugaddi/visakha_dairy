@@ -3,6 +3,8 @@
 // Opened when the admin taps "All farmers" / "Active" / "Inactive" / "Dropout" on a unit, BCC, village or employee page.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../core/api.dart';
+import '../core/file_download.dart';
 import '../core/theme.dart';
 import '../core/util.dart';
 import '../core/widgets.dart';
@@ -21,6 +23,9 @@ class FarmerListPage extends StatefulWidget {
 class _FarmerListPageState extends State<FarmerListPage> {
   late final String tag;
   late final FarmersController c;
+  // tick farmers to download only their cards (BCC head and above; a PC does not download cards)
+  final selected = <String>{}.obs;
+  bool get canCards => Api.isBoss;
 
   @override
   void initState() {
@@ -35,6 +40,56 @@ class _FarmerListPageState extends State<FarmerListPage> {
     super.dispose();
   }
 
+  Future<void> _cards({required bool onlyTicked}) async {
+    if (onlyTicked && selected.isEmpty) return;
+    await run(() async {
+      final q = <String, String>{};
+      if (onlyTicked) {
+        q['ids'] = selected.join(',');
+      } else {
+        q.addAll(widget.base);
+        if (c.status.value.isNotEmpty) q['status'] = c.status.value;
+      }
+      final url = await Api.downloadLink('/cards.pdf', q);
+      await downloadFile(url, 'Sukhibhava-Cards.pdf');
+    }, done: 'Cards are ready');
+  }
+
+  Widget _tick(String id) => SizedBox(
+        width: 40,
+        child: Obx(() => Checkbox(value: selected.contains(id), onChanged: (v) => v == true ? selected.add(id) : selected.remove(id))),
+      );
+
+  Widget _cardBar() => SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+          decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Brand.line))),
+          child: Obx(() => Wrap(spacing: 10, runSpacing: 8, alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                TextButton(
+                  onPressed: () {
+                    final all = c.items.map((f) => str(f['id'])).toList();
+                    if (selected.length >= all.length) {
+                      selected.clear();
+                    } else {
+                      selected.addAll(all);
+                    }
+                  },
+                  child: Text('Tick all shown'.tr),
+                ),
+                FilledButton.icon(
+                  onPressed: selected.isEmpty ? null : () => _cards(onlyTicked: true),
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text('${'Download selected cards'.tr} (${selected.length})'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _cards(onlyTicked: false),
+                  icon: const Icon(Icons.download),
+                  label: Text('Download all cards'.tr),
+                ),
+              ])),
+        ),
+      );
+
   static const _w = {'no': 52.0, 'pd': 130.0, 'age': 54.0, 'mobile': 120.0, 'status': 92.0};
 
   Widget _cell(String t, double w, {bool bold = false, Color? color, TextAlign align = TextAlign.left}) =>
@@ -44,6 +99,7 @@ class _FarmerListPageState extends State<FarmerListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: const BoxDecoration(color: Brand.blue, borderRadius: BorderRadius.vertical(top: Radius.circular(14))),
         child: Row(children: [
+          if (canCards) const SizedBox(width: 40),
           SizedBox(width: _w['no'], child: Text('S.No'.tr, style: _hs)),
           Expanded(flex: 3, child: Text('Farmer name'.tr, style: _hs)),
           SizedBox(width: _w['pd'], child: Text('PD number'.tr, style: _hs)),
@@ -68,6 +124,7 @@ class _FarmerListPageState extends State<FarmerListPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(color: i.isEven ? Colors.white : const Color(0xFFF7F9FD), border: const Border(bottom: BorderSide(color: Brand.line))),
           child: Row(children: [
+            if (canCards) _tick(str(f['id'])),
             SizedBox(width: 38, child: Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800, color: Brand.muted))),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -87,6 +144,7 @@ class _FarmerListPageState extends State<FarmerListPage> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
         decoration: BoxDecoration(color: i.isEven ? Colors.white : const Color(0xFFF7F9FD), border: const Border(bottom: BorderSide(color: Brand.line))),
         child: Row(children: [
+          if (canCards) _tick(str(f['id'])),
           _cell('${i + 1}', _w['no']!, bold: true, color: Brand.muted),
           Expanded(flex: 3, child: Text(locName(f), overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
           _cell(str(f['pdNumber']), _w['pd']!, bold: true, color: Brand.blue),
@@ -103,6 +161,7 @@ class _FarmerListPageState extends State<FarmerListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
+      bottomNavigationBar: canCards ? _cardBar() : null,
       body: PageBody(
         maxWidth: 1100,
         child: Column(children: [

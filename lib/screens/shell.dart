@@ -14,6 +14,7 @@ import 'employees_page.dart';
 import 'farmers_page.dart';
 import 'node_page.dart';
 import 'requests_page.dart';
+import 'staff_page.dart';
 
 class _Tab {
   final String label;
@@ -32,11 +33,13 @@ List<_Tab> _tabsFor(String role) {
   const approvals = _Tab('Approvals', Icons.fact_check_outlined, RequestsPage.new);
   const reports = _Tab('Reports', Icons.insights_outlined, DashboardPage.new);
   const employees = _Tab('Employees', Icons.badge_outlined, EmployeesPage.new);
+  const staff = _Tab('Staff cards', Icons.contact_page_outlined, StaffPage.new);
   if (role == 'buyer') return const [_Tab('Home', Icons.home_outlined, DashboardPage.new), farmers, reqs];
   if (role == 'superadmin') {
     return [
       _Tab('Units', Icons.apartment, () => const NodePage(type: 'root', top: true)),
       employees,
+      staff,
       approvals,
       farmers,
       reports,

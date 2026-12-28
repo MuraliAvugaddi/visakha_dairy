@@ -16,8 +16,6 @@ dependencies:
   shared_preferences: ^2.2.0
   url_launcher: ^6.2.0
   image_picker: ^1.0.7
-  crop_your_image: ^2.0.0   # the crop screen after taking the family photo
-  image: ^4.3.0             # turn / resize / save the photo as JPEG
 
 flutter:
   uses-material-design: true

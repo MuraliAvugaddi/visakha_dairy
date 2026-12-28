@@ -75,8 +75,7 @@ const Map<String, String> _te = {
   'Super Admin': 'సూపర్ అడ్మిన్',
   'Unit head': 'యూనిట్ హెడ్',
   'BCC head': 'బీసీసీ హెడ్',
-  'Village buyer': 'గ్రామ కొనుగోలుదారు',
-  'Buyer': 'కొనుగోలుదారు',
+  'PC': 'పీసీ',
   'Unit': 'యూనిట్',
   'BCC': 'బీసీసీ',
   'Village': 'గ్రామం',
@@ -107,7 +106,7 @@ const Map<String, String> _te = {
   'By unit': 'యూనిట్ వారీగా',
   'By BCC (sub unit)': 'బీసీసీ (ఉప యూనిట్) వారీగా',
   'By village': 'గ్రామం వారీగా',
-  'By buyer': 'కొనుగోలుదారు వారీగా',
+  'By PC': 'పీసీ వారీగా',
   'Download Excel': 'ఎక్సెల్ డౌన్‌లోడ్',
   'Add new farmer': 'కొత్త రైతును చేర్చండి',
   'My farmers': 'నా రైతులు',
@@ -151,7 +150,7 @@ const Map<String, String> _te = {
   'Download card (PDF)': 'కార్డు డౌన్‌లోడ్ (PDF)',
   'What do you want to do?': 'ఏమి చేయాలనుకుంటున్నారు?',
   'Edit details': 'వివరాలు మార్చండి',
-  'Move to another buyer': 'మరో కొనుగోలుదారుకు మార్చండి',
+  'Move to another PC': 'మరో పీసీకి మార్చండి',
   'Stop (Dropout)': 'ఆపేస్తున్నారు (డ్రాపౌట్)',
   'Bring back': 'తిరిగి చేర్చండి',
   'Details': 'వివరాలు',
@@ -169,9 +168,9 @@ const Map<String, String> _te = {
   'Write the reason': 'కారణం వ్రాయండి',
   'Send to BCC head': 'బీసీసీ హెడ్‌కు పంపండి',
   'Request sent to the BCC head': 'అభ్యర్థన బీసీసీ హెడ్‌కు వెళ్ళింది',
-  'Move to which buyer?': 'ఏ కొనుగోలుదారుకు మార్చాలి?',
-  'There is no other buyer in this village':
-      'ఈ గ్రామంలో వేరే కొనుగోలుదారు లేరు',
+  'Move to which PC?': 'ఏ పీసీకి మార్చాలి?',
+  'There is no other PC in this village':
+      'ఈ గ్రామంలో వేరే పీసీ లేరు',
   'A request is waiting for the BCC head. You can change things after he decides.':
       'బీసీసీ హెడ్ నిర్ణయం కోసం అభ్యర్థన వేచి ఉంది. ఆయన నిర్ణయించిన తర్వాత మార్చవచ్చు.',
   'Dropout request waiting': 'మానేసే అభ్యర్థన వేచి ఉంది',
@@ -185,7 +184,7 @@ const Map<String, String> _te = {
   'Other reason': 'ఇతర కారణం',
   // --- requests ---
   'Dropout request': 'మానేసే అభ్యర్థన',
-  'Transfer request': 'కొనుగోలుదారు మార్పు అభ్యర్థన',
+  'Transfer request': 'పీసీ మార్పు అభ్యర్థన',
   'Approve': 'ఆమోదించు',
   'Reject': 'తిరస్కరించు',
   'Approve this request?': 'ఈ అభ్యర్థనను ఆమోదించాలా?',
@@ -231,8 +230,8 @@ const Map<String, String> _te = {
   'Stopped': 'ఆపేశారు',
   'Hand over all farmers': 'రైతులందరినీ అప్పగించండి',
   'Give all farmers to:': 'రైతులందరినీ ఎవరికి ఇవ్వాలి?',
-  'All farmers of this buyer will move to the buyer you chose. Continue?':
-      'ఈ కొనుగోలుదారు రైతులందరూ మీరు ఎంచుకున్న కొనుగోలుదారుకు మారతారు. కొనసాగించాలా?',
+  'All farmers of this PC will move to the PC you chose. Continue?':
+      'ఈ పీసీ రైతులందరూ మీరు ఎంచుకున్న పీసీకి మారతారు. కొనసాగించాలా?',
   'farmers moved': 'రైతులు మారారు',
   'small letters and numbers': 'చిన్న అక్షరాలు, అంకెలు',
   // --- server / network messages ---
@@ -259,8 +258,8 @@ const Map<String, String> _te = {
       'ఈ రైతుకు అభ్యర్థన ఇప్పటికే వేచి ఉంది',
   'Please write the reason': 'కారణం వ్రాయండి',
   'Choose a reason': 'కారణం ఎంచుకోండి',
-  'Choose another buyer of the same village':
-      'ఇదే గ్రామంలోని మరో కొనుగోలుదారును ఎంచుకోండి',
+  'Choose another PC of the same village':
+      'ఇదే గ్రామంలోని మరో పీసీను ఎంచుకోండి',
   'This request was already decided': 'ఈ అభ్యర్థనపై ఇప్పటికే నిర్ణయం అయింది',
   'Farmer name is required': 'రైతు పేరు తప్పనిసరి',
   'Name is required': 'పేరు తప్పనిసరి',
@@ -273,24 +272,24 @@ const Map<String, String> _te = {
   'This village code is already used in this BCC':
       'ఈ గ్రామం కోడ్ ఈ బీసీసీలో ఇప్పటికే వాడారు',
   'This value is already used': 'ఈ విలువ ఇప్పటికే వాడారు',
-  'A village can have at most 3 buyers':
-      'ఒక గ్రామంలో గరిష్టంగా 3 కొనుగోలుదారులు ఉండవచ్చు',
-  'This buyer still has farmers. Move them to another buyer first (Hand over).':
-      'ఈ కొనుగోలుదారుకు ఇంకా రైతులు ఉన్నారు. ముందు వారిని వేరే కొనుగోలుదారుకు అప్పగించండి.',
+  'A village can have at most 3 PCs':
+      'ఒక గ్రామంలో గరిష్టంగా 3 పీసీలు ఉండవచ్చు',
+  'This PC still has farmers. Move them to another PC first (Hand over).':
+      'ఈ పీసీకి ఇంకా రైతులు ఉన్నారు. ముందు వారిని వేరే పీసీకి అప్పగించండి.',
   'Server is busy. Please press Save again.':
       'సర్వర్ బిజీగా ఉంది. మళ్ళీ సేవ్ నొక్కండి.',
-  'Only the buyer who owns this farmer can do this':
-      'ఈ రైతు కొనుగోలుదారు మాత్రమే దీన్ని చేయగలరు',
-  'Only a village buyer can add farmers':
-      'గ్రామ కొనుగోలుదారు మాత్రమే రైతులను చేర్చగలరు',
+  'Only the PC who owns this farmer can do this':
+      'ఈ రైతు పీసీ మాత్రమే దీన్ని చేయగలరు',
+  'Only a PC can add farmers':
+      'పీసీ మాత్రమే రైతులను చేర్చగలరు',
   'This farmer is a dropout. Ask the BCC head to bring him back first.':
       'ఈ రైతు మానేశారు. ముందు బీసీసీ హెడ్‌ను తిరిగి చేర్చమని అడగండి.',
   'Add employee': 'ఉద్యోగిని చేర్చండి',
-  'Add buyer': 'కొనుగోలుదారుని చేర్చండి',
+  'Add PC': 'పీసీని చేర్చండి',
   'Search name, username or mobile': 'పేరు, యూజర్‌నేమ్ లేదా మొబైల్ వెతకండి',
   'Unit heads': 'యూనిట్ హెడ్‌లు',
   'BCC heads': 'బీసీసీ హెడ్‌లు',
-  'Village buyers': 'గ్రామ కొనుగోలుదారులు',
+  'PCs': 'పీసీలు',
   'Step 1 of 2': 'దశ 1 / 2',
   'Who is this person?': 'ఈ వ్యక్తి ఎవరు?',
   'Where does he work?': 'ఎక్కడ పని చేస్తారు?',
@@ -300,14 +299,14 @@ const Map<String, String> _te = {
       'ఒక బీసీసీని చూసుకుంటారు: బదిలీలు, మానివేతలను ఆమోదిస్తారు',
   'Works in one village: adds farmers and marks milk':
       'ఒక గ్రామంలో పని చేస్తారు: రైతులను చేర్చి, పాలు పోస్తున్నారో గుర్తిస్తారు',
-  'Dropout and transfer requests from the village buyers.':
-      'గ్రామ కొనుగోలుదారుల నుండి వచ్చిన మానివేత, బదిలీ అభ్యర్థనలు.',
+  'Dropout and transfer requests from the PCs.':
+      'పీసీల నుండి వచ్చిన మానివేత, బదిలీ అభ్యర్థనలు.',
   'Your dropout and transfer requests to the BCC head.':
       'బీసీసీ హెడ్‌కు మీరు పంపిన మానివేత, బదిలీ అభ్యర్థనలు.',
   'Approved and rejected requests will be listed here.':
       'ఆమోదించిన, తిరస్కరించిన అభ్యర్థనలు ఇక్కడ కనిపిస్తాయి.',
-  'When a buyer asks to stop a farmer or move him to another buyer, it shows here.':
-      'కొనుగోలుదారు ఒక రైతును ఆపమని లేదా వేరే కొనుగోలుదారుకు మార్చమని అడిగితే, అది ఇక్కడ కనిపిస్తుంది.',
+  'When a PC asks to stop a farmer or move him to another PC, it shows here.':
+      'పీసీ ఒక రైతును ఆపమని లేదా వేరే పీసీకి మార్చమని అడిగితే, అది ఇక్కడ కనిపిస్తుంది.',
   'Clear': 'తీసివేయండి',
   'TOTAL': 'మొత్తం',
   'Month by month': 'నెల వారీగా',
@@ -339,7 +338,6 @@ const Map<String, String> _te = {
   'Nothing found': 'ఏమీ దొరకలేదు',
   'BCCs': 'బీసీసీలు',
   'BCCs (sub units)': 'బీసీసీలు (ఉప యూనిట్లు)',
-  'Buyers': 'కొనుగోలుదారులు',
   'Code': 'కోడ్',
   'Edit': 'మార్చండి',
   'Employee': 'ఉద్యోగి',
@@ -349,7 +347,7 @@ const Map<String, String> _te = {
   'My unit': 'నా యూనిట్',
   'Next': 'తర్వాత',
   'No employees yet': 'ఇంకా ఉద్యోగులు లేరు',
-  'No buyers yet': 'ఇంకా కొనుగోలుదారులు లేరు',
+  'No PCs yet': 'ఇంకా పీసీలు లేరు',
   'Open': 'తెరవండి',
   'Open a unit to see its employees and add new ones.':
       'ఉద్యోగులను చూడటానికి, చేర్చడానికి యూనిట్‌ను తెరవండి.',
@@ -375,4 +373,25 @@ const Map<String, String> _te = {
   'All farmers list': 'రైతుల జాబితా',
   'Search by name or code': 'పేరు లేదా కోడ్‌తో వెతకండి',
   'Status': 'స్థితి',
+  'Add staff': 'సిబ్బందిని చేర్చండి',
+  'Edit staff': 'సిబ్బంది వివరాలు మార్చండి',
+  'Staff cards': 'సిబ్బంది కార్డులు',
+  'Staff': 'సిబ్బంది',
+  'Staff number': 'సిబ్బంది నంబర్',
+  'The staff number (DE...) is made when you save': 'సేవ్ చేయగానే సిబ్బంది నంబర్ (DE...) వస్తుంది',
+  'Save and make staff number': 'సేవ్ చేసి సిబ్బంది నంబర్ చేయండి',
+  'No staff yet': 'ఇంకా సిబ్బంది లేరు',
+  'Search name, DE number or mobile': 'పేరు, DE నంబర్ లేదా మొబైల్ వెతకండి',
+  'Designation': 'హోదా',
+  'Working now': 'ఇప్పుడు పని చేస్తున్నారు',
+  'Aadhaar number (leave empty to keep)': 'ఆధార్ నంబర్ (పాతది ఉంచాలంటే ఖాళీగా వదలండి)',
+  'Photo': 'ఫోటో',
+  'Child date of birth': 'పిల్లల పుట్టిన తేదీ',
+  'Child Aadhaar number': 'పిల్లల ఆధార్ నంబర్',
+  'Download all cards': 'అన్ని కార్డులు డౌన్‌లోడ్',
+  'Download selected cards': 'ఎంచుకున్న కార్డులు డౌన్‌లోడ్',
+  'Tick all shown': 'కనిపించేవన్నీ ఎంచుకోండి',
+  'Cards are ready': 'కార్డులు సిద్ధం',
+  'PC of this village': 'ఈ గ్రామ పీసీ',
+  'No PC yet': 'ఇంకా పీసీ లేరు',
 };

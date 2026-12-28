@@ -301,30 +301,33 @@ class _NodePageState extends State<NodePage> {
                       // ---- Employees (in a village: buyers) ----
                       if (type != 'root') ...[
                         _sectionHead(
-                          (type == 'village' ? 'Buyers' : 'Employees').tr,
+                          (type == 'village'
+                                  ? 'PC of this village'
+                                  : 'Employees')
+                              .tr,
                           count: emps.length,
-                          trailing:
-                              can['addEmployee'] == true && empRole.isNotEmpty
-                                  ? _addButton(
-                                      type == 'village'
-                                          ? 'Add buyer'
-                                          : 'Add employee', () async {
-                                      if (await addEmployeeDialog(
-                                        role: empRole,
-                                        targetId: widget.id,
-                                        areaName: locName(d),
-                                      )) {
-                                        reload();
-                                      }
-                                    })
-                                  : null,
+                          trailing: can['addEmployee'] == true &&
+                                  empRole.isNotEmpty &&
+                                  !(type == 'village' && emps.isNotEmpty)
+                              ? _addButton(
+                                  type == 'village' ? 'Add PC' : 'Add employee',
+                                  () async {
+                                  if (await addEmployeeDialog(
+                                    role: empRole,
+                                    targetId: widget.id,
+                                    areaName: locName(d),
+                                  )) {
+                                    reload();
+                                  }
+                                })
+                              : null,
                         ),
                         if (emps.isEmpty)
                           _Card(
                             child: _emptyState(
                               icon: Icons.people_outline_rounded,
                               text: (type == 'village'
-                                      ? 'No buyers yet'
+                                      ? 'No PCs yet'
                                       : 'No employees yet')
                                   .tr,
                             ),
@@ -517,6 +520,13 @@ class _NodePageState extends State<NodePage> {
                 Icons.file_download_outlined,
                 () => downloadExcel(_excelFilter(type, widget.id), locName(d)),
               ),
+              if (type != 'root')
+                _actionChip(
+                  'Download all cards',
+                  Icons.picture_as_pdf_outlined,
+                  () =>
+                      downloadCards(_excelFilter(type, widget.id), locName(d)),
+                ),
             ],
           ),
         ],
@@ -768,7 +778,10 @@ class _NodePageState extends State<NodePage> {
     final facts = <String>[
       if (sub['bccs'] != null) '${intOf(sub['bccs'])} ${'BCCs'.tr}',
       if (sub['villages'] != null) '${intOf(sub['villages'])} ${'Villages'.tr}',
-      if (sub['buyers'] != null) '${intOf(sub['buyers'])} ${'Buyers'.tr}',
+      if (sub['buyers'] != null)
+        (intOf(sub['buyers']) == 0
+            ? 'No PC yet'.tr
+            : '${intOf(sub['buyers'])} ${'PC'.tr}'),
     ];
     final total = intOf(counts['total']),
         a = intOf(counts['active']),
@@ -795,12 +808,15 @@ class _NodePageState extends State<NodePage> {
         }
         if (v == 'excel')
           downloadExcel(_excelFilter(kidType, str(k['id'])), locName(k));
+        if (v == 'cards')
+          downloadCards(_excelFilter(kidType, str(k['id'])), locName(k));
       },
       itemBuilder: (_) => [
         if (open) PopupMenuItem(value: 'open', child: Text('Open'.tr)),
         PopupMenuItem(value: 'list', child: Text('All farmers list'.tr)),
         if (canEdit) PopupMenuItem(value: 'edit', child: Text('Edit'.tr)),
         PopupMenuItem(value: 'excel', child: Text('Download Excel'.tr)),
+        PopupMenuItem(value: 'cards', child: Text('Download all cards'.tr)),
       ],
     );
 

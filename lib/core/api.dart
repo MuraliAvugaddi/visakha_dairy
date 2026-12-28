@@ -131,10 +131,10 @@ class Api {
     }
   }
 
-  static Future<void> uploadPhoto(String farmerId, Uint8List bytes, String mime) async {
+  static Future<void> uploadPhoto(String farmerId, Uint8List bytes, String mime, {String kind = 'farmers'}) async {
     http.Response r;
     try {
-      r = await http.post(Uri.parse('${ApiConfig.baseUrl}/farmers/$farmerId/photo'), headers: {'Content-Type': mime, if (token != null) 'Authorization': 'Bearer $token'}, body: bytes);
+      r = await http.post(Uri.parse('${ApiConfig.baseUrl}/$kind/$farmerId/photo'), headers: {'Content-Type': mime, if (token != null) 'Authorization': 'Bearer $token'}, body: bytes);
     } catch (_) {
       throw ApiException('Cannot reach the server. Check the internet and try again.');
     }
